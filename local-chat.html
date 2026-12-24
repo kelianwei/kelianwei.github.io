@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>本地模型对话 — 模型在本地跑，工具在你手边</title>
+<meta name="description" content="本地模型对话是一个用 SwiftUI 手写的 macOS 原生聊天工具：接上本机 Ollama 模型，也能切到 DeepSeek、通义千问、Kimi 等 9 家云端模型；Agent 模式下用 12 个本机工具查目录、写文件、收发邮件、执行 ke-* 技能，危险操作逐项确认。35 个源文件、10,906 行 Swift、95 项单测、零第三方依赖。">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="本地模型对话 — 本地与云端模型，一个窗口聊完">
+<meta property="og:description" content="本机 Ollama + 9 家云端预设 + 12 个 Agent 工具。SwiftUI + Swift 6，10,906 行手写 Swift，零第三方依赖。">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://kelianwei.github.io/local-chat.html">
+<link rel="icon" type="image/webp" href="assets/lc-icon.webp">
+<link rel="apple-touch-icon" href="assets/lc-icon.webp">
+<style>
+/* ============================================================
+   变量与基础
+   ============================================================ */
+:root{
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --line:rgba(0,0,0,.1);
+  --line-2:rgba(0,0,0,.06);
+  --bg:#ffffff;
+  --bg-alt:#f5f5f7;
+  --bg-dark:#000000;
+  --card-dark:#101013;
+  --accent:#5856f5;
+  --accent-2:#8b5cf6;
+  --accent-3:#ec4899;
+  --grad:linear-gradient(120deg,#4f46e5 0%,#8b5cf6 52%,#ec4899 100%);
+  --grad-soft:linear-gradient(120deg,#6d6af8 0%,#a78bfa 52%,#f472b6 100%);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+  font-feature-settings:"tnum" 0;
+}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+section{scroll-margin-top:56px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* ============================================================
+   导航
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:48px;
+  background:rgba(251,251,253,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.nav-inner{max-width:1120px;margin:0 auto;height:100%;padding:0 22px;display:flex;align-items:center;gap:20px}
+.nav-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.nav-brand img{width:21px;height:21px;border-radius:6px}
+.nav-brand .sub{font-weight:500;color:var(--ink-3)}
+.nav-links{display:flex;align-items:center;gap:25px;margin-left:auto}
+.nav-links a{font-size:12px;color:rgba(0,0,0,.82);transition:color .2s;white-space:nowrap}
+.nav-links a:hover{color:var(--accent)}
+.nav-links a.active{color:var(--accent);font-weight:600}
+.nav-links a.nav-cta{
+  border:1px solid rgba(0,0,0,.28);border-radius:980px;padding:3px 12px 4px;
+  transition:all .2s;
+}
+.nav-links a.nav-cta:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-toggle{
+  display:none;margin-left:auto;width:34px;height:34px;border:0;background:transparent;
+  cursor:pointer;align-items:center;justify-content:center;border-radius:8px;
+}
+.nav-toggle span{display:block;width:17px;height:1.5px;background:var(--ink);position:relative}
+.nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:17px;height:1.5px;background:var(--ink);transition:transform .25s}
+.nav-toggle span::before{top:-5.5px}
+.nav-toggle span::after{top:5.5px}
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero{position:relative;padding:112px 0 0;text-align:center;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;left:50%;top:-260px;width:1500px;height:1100px;transform:translateX(-50%);
+  background:
+    radial-gradient(520px 360px at 28% 34%,rgba(88,86,245,.20),transparent 68%),
+    radial-gradient(520px 360px at 72% 28%,rgba(236,72,153,.15),transparent 68%),
+    radial-gradient(640px 420px at 50% 58%,rgba(56,189,248,.13),transparent 70%);
+  filter:blur(24px);pointer-events:none;z-index:-1;
+}
+.hero-icon{
+  width:88px;height:88px;border-radius:21px;margin:0 auto 22px;
+  box-shadow:0 22px 50px -12px rgba(88,86,245,.45),0 4px 12px rgba(0,0,0,.12);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--accent);
+  background:rgba(88,86,245,.08);border:1px solid rgba(88,86,245,.18);
+  padding:6px 14px;border-radius:980px;margin-bottom:22px;
+}
+.hero-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1{
+  margin:0;font-size:clamp(48px,8vw,104px);line-height:1.02;font-weight:700;
+  letter-spacing:-.045em;
+}
+.hero .tagline{
+  margin:18px auto 0;max-width:1020px;padding:0 20px;
+  font-size:clamp(21px,2.9vw,38px);line-height:1.18;font-weight:600;letter-spacing:-.03em;
+}
+.hero .tagline em{
+  font-style:normal;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{
+  margin:18px auto 0;max-width:820px;padding:0 24px;
+  font-size:clamp(16px,1.5vw,19px);line-height:1.62;color:var(--ink-2);
+}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:28px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--grad);color:#fff;font-size:16px;font-weight:600;
+  padding:12px 26px;border-radius:980px;
+  box-shadow:0 12px 30px -8px rgba(88,86,245,.55);
+  transition:transform .25s var(--ease),box-shadow .25s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(88,86,245,.65)}
+.link-more{color:var(--accent);font-size:16px;font-weight:500}
+.link-more:hover{text-decoration:underline}
+.hero-back{display:inline-block;margin-top:18px;font-size:13.5px;color:var(--ink-3);transition:color .2s}
+.hero-back:hover{color:var(--accent)}
+.hero-shot{margin:48px auto 0;max-width:1220px;padding:0 24px;position:relative}
+.hero-shot .glow{
+  position:absolute;left:12%;right:12%;bottom:-6%;height:55%;border-radius:50%;
+  background:linear-gradient(90deg,rgba(88,86,245,.35),rgba(236,72,153,.3));
+  filter:blur(80px);z-index:-1;opacity:.55;
+}
+.shot{
+  display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;
+  border-radius:16px;overflow:hidden;position:relative;
+  box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 24px -6px rgba(0,0,0,.12),0 42px 90px -22px rgba(0,0,0,.32);
+  transition:transform .5s var(--ease),box-shadow .5s;
+  text-align:left;
+}
+.hero-shot .shot{transform-origin:50% 100%}
+.hero-shot .shot:hover{transform:translateY(-3px)}
+.shot:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.hero-caption{
+  margin:22px auto 0;font-size:14px;color:var(--ink-3);text-align:center;padding:0 24px;
+}
+.hero-caption b{color:var(--ink-2);font-weight:600}
+.scroll-cue{
+  display:flex;flex-direction:column;align-items:center;gap:4px;margin:26px auto 0;
+  font-size:12px;color:var(--ink-3);letter-spacing:.08em;
+}
+.scroll-cue svg{animation:bounce 2.2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(5px);opacity:1}}
+
+/* ============================================================
+   数据条
+   ============================================================ */
+.stats{background:var(--bg-alt);padding:74px 0 70px;margin-top:90px}
+.stats-grid{
+  max-width:1180px;margin:0 auto;padding:0 24px;
+  display:grid;grid-template-columns:repeat(3,1fr);row-gap:44px;
+}
+.stat{padding:4px 36px;border-left:1px solid var(--line)}
+.stat:nth-child(3n+1){border-left:0;padding-left:8px}
+.stat b{
+  display:block;font-size:clamp(42px,4.8vw,64px);line-height:1;font-weight:700;letter-spacing:-.035em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.stat b small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:4px}
+.stat > span{display:block;margin-top:12px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.stats-note{
+  max-width:1180px;margin:44px auto 0;padding:22px 24px 0;
+  border-top:1px solid var(--line);font-size:14px;color:var(--ink-3);text-align:center;line-height:1.9;
+}
+.stats-note code{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+  background:rgba(0,0,0,.05);padding:2px 7px;border-radius:6px;margin:0 2px;
+}
+
+/* ============================================================
+   通用区块
+   ============================================================ */
+.sec{padding:150px 0}
+.sec-alt{background:var(--bg-alt)}
+.dark{background:var(--bg-dark);color:#f5f5f7}
+.dark .lede,.dark .sec-sub{color:#a1a1a6}
+.sec-head{max-width:940px;margin:0 auto 78px;padding:0 24px;text-align:center}
+.eyebrow{
+  display:inline-block;margin-bottom:16px;
+  font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--accent);
+}
+.dark .eyebrow{
+  background:var(--grad-soft);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sec-head h2{
+  margin:0;font-size:clamp(36px,5.4vw,72px);line-height:1.07;font-weight:700;letter-spacing:-.04em;
+}
+.lede{
+  margin:24px auto 0;max-width:820px;
+  font-size:clamp(17px,1.8vw,22px);line-height:1.6;color:var(--ink-2);
+}
+.sec-head .lede{padding:0 8px}
+
+/* 揭示动画 */
+.js .reveal{opacity:0;transform:translateY(30px);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal[data-d="1"]{transition-delay:.09s}
+.js .reveal[data-d="2"]{transition-delay:.18s}
+.js .reveal[data-d="3"]{transition-delay:.27s}
+
+/* ============================================================
+   深色 bento
+   ============================================================ */
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.tile{
+  background:linear-gradient(180deg,#141418 0%,#0b0b0d 100%);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:30px;padding:30px 30px 38px;
+  position:relative;overflow:hidden;
+}
+.tile::before{
+  content:"";position:absolute;inset:0 0 auto;height:220px;pointer-events:none;
+  background:radial-gradient(520px 200px at 50% 0%,rgba(99,102,241,.16),transparent 72%);
+}
+.tile-full{grid-column:1 / -1}
+.tile .shot{
+  border-radius:14px;position:relative;z-index:1;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -18px rgba(0,0,0,.85),0 0 90px -30px rgba(124,58,237,.45);
+}
+.tile .shot:hover{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 36px 70px -18px rgba(0,0,0,.9),0 0 110px -26px rgba(124,58,237,.6)}
+.tile-text{position:relative;z-index:1;margin:34px auto 0;text-align:center;max-width:780px}
+.tile-half .tile-text{text-align:left;margin-left:0;margin-right:0;max-width:none}
+.tile h3{margin:0;font-size:clamp(23px,2.2vw,30px);font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.tile p{margin:12px 0 0;font-size:16px;line-height:1.72;color:#a1a1a6}
+.tile-tag{
+  display:inline-block;margin-bottom:14px;font-size:12px;font-weight:600;letter-spacing:.08em;
+  color:#c4b5fd;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.32);
+  padding:4px 11px;border-radius:980px;
+}
+.tile-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.tile-half .tile-points{justify-content:flex-start}
+.tile-points span{
+  font-size:12.5px;color:#d4d4d8;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);padding:4px 11px;border-radius:980px;white-space:nowrap;
+}
+
+/* ============================================================
+   行式布局
+   ============================================================ */
+.row{
+  max-width:var(--maxw);margin:0 auto 118px;padding:0 24px;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:58px;align-items:center;
+}
+.row:last-child{margin-bottom:0}
+.grid-2 + .row{margin-top:118px}
+.row-rev{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+.row-rev .row-text{order:2}
+.row-rev .row-visual{order:1}
+.row-kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;
+  color:var(--accent);margin-bottom:14px;
+}
+.row-kicker i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.row h3{margin:0;font-size:clamp(28px,3.3vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.row .row-sub{margin:12px 0 0;font-size:clamp(16px,1.5vw,19px);font-weight:500;color:var(--ink);line-height:1.5}
+.row p{margin:14px 0 0;font-size:16.5px;line-height:1.75;color:var(--ink-2)}
+.checks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:11px}
+.checks li{
+  position:relative;padding-left:26px;font-size:15.5px;line-height:1.65;color:#3a3a3c;
+}
+.checks li::before{
+  content:"";position:absolute;left:0;top:.52em;width:14px;height:14px;border-radius:50%;
+  background:rgba(88,86,245,.12);
+}
+.checks li::after{
+  content:"";position:absolute;left:4.2px;top:calc(.52em + 4.2px);width:5.6px;height:3.2px;
+  border-left:1.6px solid var(--accent);border-bottom:1.6px solid var(--accent);
+  transform:rotate(-45deg);
+}
+.checks li code,.card p code,.eng p code,.spec-note code{
+  font-family:var(--mono);font-size:12.5px;background:rgba(0,0,0,.055);padding:1.5px 6px;border-radius:5px;color:#3a3a3c;
+}
+.dark .checks li{color:#c7c7cc}
+.dark .checks li::before{background:rgba(139,92,246,.22)}
+.dark .checks li::after{border-color:#c4b5fd}
+
+/* 卡片网格（2 列） */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.card{
+  background:#fff;border-radius:28px;padding:30px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 44px -20px rgba(0,0,0,.16);
+}
+.card .shot{margin-bottom:26px}
+.card h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.card p{margin:12px 0 0;font-size:15.5px;line-height:1.72;color:var(--ink-2)}
+.card .mini-tag{
+  display:inline-block;margin-bottom:12px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  color:var(--accent);background:rgba(88,86,245,.08);padding:4px 10px;border-radius:980px;
+}
+.card + .card .mini-tag{margin-top:0}
+
+/* ============================================================
+   工程实现
+   ============================================================ */
+.arch{
+  max-width:var(--maxw);margin:0 auto 56px;padding:26px;
+  background:var(--bg-alt);border-radius:28px;
+}
+.arch-row{display:flex;align-items:stretch;gap:10px}
+.arch-row + .arch-row{margin-top:14px}
+.arch-box{
+  flex:1;min-width:0;background:#fff;border:1px solid var(--line-2);border-radius:16px;
+  padding:16px 16px 15px;box-shadow:0 8px 22px -16px rgba(0,0,0,.25);
+}
+.arch-box b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.arch-box small{display:block;margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.arch-tag{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);
+  margin-bottom:6px;text-transform:uppercase;
+}
+.arch-box-accent{
+  background:linear-gradient(160deg,#141418,#0b0b0d);border-color:transparent;color:#f5f5f7;
+  box-shadow:0 18px 40px -16px rgba(88,86,245,.55);
+}
+.arch-box-accent .arch-tag{color:#c4b5fd}
+.arch-box-accent small{color:#a1a1a6}
+.arch-arrow{
+  flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink-3);font-size:16px;font-weight:600;
+}
+.arch-note{
+  margin:16px 4px 0;font-size:13px;color:var(--ink-2);line-height:1.7;
+}
+.arch-note b{color:var(--ink);font-weight:600}
+
+.eng-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.eng{
+  background:#fff;border:1px solid var(--line-2);border-radius:24px;padding:26px 26px 28px;
+  box-shadow:0 14px 34px -24px rgba(0,0,0,.22);
+}
+.eng .num{
+  display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px;
+}
+.eng h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.eng p{margin:10px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+.eng-foot{
+  max-width:var(--maxw);margin:36px auto 0;padding:0 24px;text-align:center;
+  font-size:14px;color:var(--ink-3);line-height:1.9;
+}
+
+/* ============================================================
+   规格表
+   ============================================================ */
+.spec-wrap{padding:0 24px;overflow-x:auto}
+.spec-table{
+  width:100%;max-width:var(--maxw);margin:0 auto;border-collapse:collapse;
+  background:#fff;border-radius:24px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 24px 54px -30px rgba(0,0,0,.22);
+  table-layout:fixed;
+}
+.spec-table th{
+  text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-3);
+  padding:16px 22px;border-bottom:1px solid var(--line);
+}
+.spec-table th:nth-child(1){width:22%}
+.spec-table th:nth-child(2){width:12%}
+.spec-table td{
+  padding:18px 22px;border-bottom:1px solid var(--line-2);vertical-align:top;
+  font-size:15px;line-height:1.65;color:var(--ink-2);
+}
+.spec-table tr:last-child td{border-bottom:0}
+.spec-table td:first-child{font-weight:700;color:var(--ink);font-size:15.5px;letter-spacing:-.01em}
+.spec-table td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap;padding-top:20px}
+.spec-chips{
+  max-width:var(--maxw);margin:40px auto 0;padding:0 24px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+}
+.spec-chip{
+  background:#fff;border-radius:16px;padding:18px 18px 16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -18px rgba(0,0,0,.2);
+}
+.spec-chip b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.spec-chip span{display:block;margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.spec-note{
+  max-width:var(--maxw);margin:30px auto 0;padding:0 24px;
+  font-size:13.5px;color:var(--ink-3);line-height:1.85;text-align:center;
+}
+
+/* ============================================================
+   页脚
+   ============================================================ */
+.footer{background:#000;color:#f5f5f7;padding:96px 0 46px;text-align:center}
+.footer img{width:74px;height:74px;border-radius:18px;margin:0 auto 22px;box-shadow:0 18px 44px -12px rgba(124,58,237,.55)}
+.footer h2{margin:0;font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:-.035em;line-height:1.1}
+.footer .foot-tag{margin:14px auto 0;max-width:620px;font-size:16px;color:#a1a1a6;line-height:1.7;padding:0 24px}
+.foot-links{display:flex;justify-content:center;gap:28px;margin-top:30px;font-size:14px;flex-wrap:wrap}
+.foot-links a{color:#d2d2d7;transition:color .2s}
+.foot-links a:hover{color:#fff}
+.foot-rule{width:min(760px,86vw);height:1px;background:rgba(255,255,255,.14);margin:52px auto 26px}
+.foot-fine{font-size:12.5px;color:#86868b;line-height:1.9;padding:0 24px}
+.foot-fine b{color:#a1a1a6;font-weight:500}
+
+/* ============================================================
+   Lightbox
+   ============================================================ */
+.lb{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(0,0,0,.88);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.lb.open{display:flex}
+.lb figure{margin:0;max-width:min(1540px,95vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+.lb img{
+  max-width:100%;max-height:82vh;width:auto;height:auto;border-radius:14px;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);background:#0b0b0d;
+}
+.lb figcaption{font-size:14px;color:#d2d2d7;text-align:center;line-height:1.6;max-width:780px}
+.lb-close{
+  position:absolute;top:18px;right:22px;width:42px;height:42px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer;
+  transition:background .2s;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+body.lb-open{overflow:hidden}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width:1000px){
+  .row,.row-rev{grid-template-columns:1fr;gap:34px;margin-bottom:84px}
+  .row-rev .row-text{order:1}
+  .row-rev .row-visual{order:2}
+  .eng-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(3,1fr)}
+  .arch-row{flex-wrap:wrap}
+  .arch-box{flex:1 1 calc(50% - 22px)}
+  .arch-arrow{display:none}
+  .arch-row-alt .arch-box:last-child{display:none}
+}
+@media (max-width:820px){
+  .nav-links{display:none}
+  .nav-toggle{display:flex}
+  .nav.open .nav-links{
+    display:flex;position:absolute;top:48px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:0;margin:0;padding:8px 22px 16px;
+    background:#fbfbfd;
+    box-shadow:0 22px 44px -18px rgba(0,0,0,.28);
+    border-bottom:1px solid var(--line);
+  }
+  .nav.open .nav-links a{padding:12px 0;font-size:15px;border-bottom:1px solid var(--line-2)}
+  .nav.open .nav-links a:last-child{border-bottom:0}
+  .nav.open .nav-links a.nav-cta{border:0;border-radius:0;margin-top:4px;color:var(--accent);font-weight:600}
+  .bento{grid-template-columns:1fr;gap:20px}
+  .grid-2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr);row-gap:32px}
+  .stat{padding:2px 18px}
+  .stat:nth-child(3n+1){border-left:0;padding-left:18px}
+  .stat:nth-child(2n+1){border-left:0;padding-left:4px}
+  .sec{padding:104px 0}
+  .sec-head{margin-bottom:52px}
+  .hero{padding-top:110px}
+  .tile{padding:22px 20px 28px;border-radius:24px}
+  .tile-text{margin-left:auto;margin-right:auto}
+  .card{padding:22px 20px 26px;border-radius:24px}
+  .spec-table{table-layout:auto;min-width:640px}
+  .spec-chip b{font-size:22px}
+}
+@media (max-width:560px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(2,1fr)}
+  .eng-grid{grid-template-columns:1fr}
+  .arch-box{flex:1 1 100%}
+  .hero-cta{gap:16px}
+  .hero-eyebrow{font-size:11.5px;padding:5px 12px;line-height:1.6;border-radius:18px;max-width:calc(100% - 32px)}
+  .sec-head h2{font-size:32px}
+  .tile-text{margin-top:24px}
+  .lb{padding:14px}
+  .lb img{max-height:76vh}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue svg{animation:none}
+  .shot,.btn{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     导航
+     ============================================================ -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top" aria-label="回到顶部">
+      <img src="assets/lc-icon.webp" width="21" height="21" alt="本地模型对话图标">
+      <span>本地模型对话</span>
+      <span class="sub">独立 App</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="打开导航菜单" aria-expanded="false"><span></span></button>
+    <nav class="nav-links" id="navLinks" aria-label="页面导航">
+      <a href="#chat">本地对话</a>
+      <a href="#agent">Agent</a>
+      <a href="#models">模型中心</a>
+      <a href="#engineering">工程实现</a>
+      <a href="#specs">规格</a>
+      <a class="nav-cta" href="index.html">工作台首页 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============================================================
+     Hero
+     ============================================================ -->
+<section class="hero">
+  <img class="hero-icon reveal" src="assets/lc-icon.webp" width="96" height="96" alt="本地模型对话应用图标">
+  <div class="hero-eyebrow reveal"><i></i>macOS 原生 · SwiftUI · Swift 6 · Ollama / OpenAI 兼容 · v1.0</div>
+  <h1 class="reveal" data-d="1">本地模型对话</h1>
+  <p class="tagline reveal" data-d="2">模型在本地跑，<br><em>工具在你手边。</em></p>
+  <p class="sub reveal" data-d="3">一个为 macOS 手写的本地模型聊天工具：接上本机 Ollama 就能聊，也能切到 DeepSeek、通义千问、Kimi 等 9 家云端模型；开启 Agent 模式，模型会直接看目录、读文件、写文档、查发邮件、跑 ke-* 技能——工具全部在这台 Mac 上执行，危险操作先问你一句。</p>
+  <div class="hero-cta reveal" data-d="3">
+    <a class="btn" href="#chat">探索全部功能</a>
+    <a class="link-more" href="#specs">查看技术规格 ›</a>
+  </div>
+  <a class="hero-back reveal" data-d="3" href="index.html">← 返回 Ke Mac 工作台首页</a>
+
+  <div class="hero-shot reveal">
+    <div class="glow" aria-hidden="true"></div>
+    <button class="shot" type="button" data-caption="本地对话 · 顶部一行看全状态与开关，回复带代码高亮与 token 统计" aria-label="放大查看本地对话截图">
+      <img src="assets/lc-chat.webp" width="2000" height="1571" alt="本地模型对话主界面：左侧新对话与历史会话侧栏，顶部横向排列 Ollama 运行中、Agent、ke-macos-mail 技能、全部授权、思考、mimo-v2.6:9b 模型入口；对话区是一问一答，回答含 bash 代码块与列表，底部显示 188 tokens · 7.8 tok/s" fetchpriority="high" decoding="async">
+    </button>
+  </div>
+  <p class="hero-caption"><b>本地对话</b> · 流式回复、Markdown 与代码高亮、token 统计；顶栏一行看全 Ollama 状态、Agent、技能、授权、思考与当前模型</p>
+  <div class="scroll-cue" aria-hidden="true">
+    <span>向下滚动</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+
+<!-- ============================================================
+     数字条
+     ============================================================ -->
+<div class="stats">
+  <div class="stats-grid">
+    <div class="stat reveal"><b><span data-count="10906">10,906</span></b><span>行手写 Swift 源码，分布在 35 个源文件</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="95">95</span></b><span>个自动化测试，5 个测试文件、2,490 行</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="12">12</span></b><span>个 Agent 工具：文件 4 · 邮件 5 · 技能 3</span></div>
+    <div class="stat reveal"><b><span data-count="9">9</span></b><span>个云端服务商预设，统一走 OpenAI 兼容接口</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="30">30</span></b><span>项 Ollama 环境变量，一页查看、保存即生效</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="0">0</span></b><span>个第三方 Swift 依赖，不用 Electron 也不用 Python</span></div>
+  </div>
+  <p class="stats-note">数据来自本机源码统计（2026-12）：<code>35 个源文件 / 10,906 行 Swift</code> · <code>5 个测试文件 / 95 个 @Test</code> · <code>12 个 Agent 工具</code> · <code>9 个服务商预设</code> · <code>30 项 OLLAMA_* 配置</code></p>
+</div>
+
+<!-- ============================================================
+     01 · 本地对话（深色）
+     ============================================================ -->
+<section class="sec dark" id="chat">
+  <div class="sec-head">
+    <span class="eyebrow">01 · 本地对话</span>
+    <h2>接上 Ollama，<br>马上就能聊。</h2>
+    <p class="lede">本机跑什么模型，就在模型中心里挑；没有云端 Key 也能用。流式输出、Markdown 与代码高亮、思考过程和 token 统计，一个都不少；聊过的会话自动落盘，重启还在。</p>
+  </div>
+
+  <div class="bento">
+    <!-- 文件与图片 -->
+    <article class="tile tile-full reveal">
+      <button class="shot" type="button" data-caption="附件对话 · 选中的文件以芯片附在消息上，模型读完直接总结；侧栏保留多会话历史" aria-label="放大查看附件对话截图">
+        <img src="assets/lc-attach.webp" width="2000" height="1571" alt="本地模型对话的附件对话：用户消息带「周报-1218.md 文本 · 70 B」附件芯片，模型回复三条总结，底部显示 73 tokens · 8.4 tok/s；左侧侧栏有三条历史会话" loading="lazy" decoding="async">
+      </button>
+      <div class="tile-text">
+        <span class="tile-tag">文件与图片</span>
+        <h3>丢给它一个文件，接着聊。</h3>
+        <p>回形针选文件，四类都能读：文本 / 代码（UTF-8、GB18030）、PDF（PDFKit）、Word / RTF / ODT（textutil）、图片（PNG / JPEG / WebP / GIF / BMP 原样，HEIC / TIFF 自动转 PNG）。文本进上下文有预算——单个附件截断 6000 字符、历史附件合计 12000 字符；图片要求当前模型支持视觉。</p>
+        <div class="tile-points"><span>文本 / 代码</span><span>PDF</span><span>Word · RTF · ODT</span><span>图片视觉</span><span>6000 字截断</span><span>12000 字历史预算</span></div>
+      </div>
+    </article>
+
+    <!-- 多会话侧栏 -->
+    <article class="tile tile-half reveal">
+      <div class="tile-text">
+        <span class="tile-tag">多会话侧栏</span>
+        <h3>聊过的，都还在。</h3>
+        <p>左侧会话列表按更新时间倒序；首条用户消息前 20 字自动成为标题；⌘N 新建、悬停垃圾桶或右键删除。流式回复期间禁止切换，避免串话；关掉 App 再打开，恢复最近更新的那一条。历史落在 <code>conversations.json</code>，只存有消息的对话。</p>
+        <div class="tile-points"><span>⌘N 新对话</span><span>20 字自动标题</span><span>右键删除</span><span>重启恢复</span></div>
+      </div>
+    </article>
+
+    <!-- 流式与思考 -->
+    <article class="tile tile-half reveal" data-d="1">
+      <div class="tile-text">
+        <span class="tile-tag">流式与思考</span>
+        <h3>边生成，边读完。</h3>
+        <p>本地走 <code>POST /api/chat</code> 逐行 NDJSON，云端走 <code>stream: true</code> 的 SSE，随时可以按停止。支持思考的本地模型多一个「思考」开关：推理过程单独折叠在「思考过程」里，不抢正文；每轮结束标出「输出 N tokens · X 秒」。</p>
+        <div class="tile-points"><span>流式输出</span><span>思考过程折叠</span><span>随时停止</span><span>token 统计</span></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================
+     02 · Agent 模式
+     ============================================================ -->
+<section class="sec" id="agent">
+  <div class="sec-head">
+    <span class="eyebrow">02 · Agent 模式</span>
+    <h2>不只回答问题，<br>还能动手做事。</h2>
+    <p class="lede">Agent 模式默认开启。模型能调用 12 个本机工具：看目录、读文件、搜文件、写文件，查邮件、读邮件、搜邮件、发邮件、回邮件，列出技能、读技能说明、执行技能命令。本地模型走 Ollama tool calling，云端模型走 OpenAI 兼容 function calling，工具都在这台 Mac 上执行，确认卡片是同一套。</p>
+  </div>
+
+  <!-- 逐项确认 -->
+  <div class="row reveal">
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="逐项确认 · 写入文件前弹出确认卡片：路径、方式、字符数与内容预览" aria-label="放大查看确认卡片截图">
+        <img src="assets/lc-agent-confirm.webp" width="2000" height="1571" alt="Agent 对话中的确认卡片：查看目录 /tmp/agent-demo 已完成，写入文件 /tmp/agent-demo/清单.txt 等待确认；卡片写明路径、新建文件 32 个字符与写入内容预览，下方有拒绝与允许并继续按钮" loading="lazy" decoding="async">
+      </button>
+    </div>
+    <div class="row-text">
+      <div class="row-kicker"><i>01</i>逐项确认</div>
+      <h3>写文件之前，<br>先问你一句。</h3>
+      <p class="row-sub">路径、方式、内容预览，都写在确认卡片里。</p>
+      <p>写入文件、发送邮件、回复邮件、执行技能命令这 4 类动作，默认都要过确认卡片：卡片写清路径、新建还是覆盖、字符数与写入内容预览；点「拒绝」模型立即收手，点「允许并继续」才真正执行。</p>
+      <ul class="checks">
+        <li>默认「逐项确认」；点一下顶栏芯片切成「全部授权」，步骤卡片照样逐条展示，只是不再打断你。</li>
+        <li>每一步工具调用都是一张步骤卡片：运行中 / 完成 / 等待确认，结果摘要附在下面。</li>
+        <li>单次任务最多 5 轮工具调用；到上限会提示可以回复「继续」接着做，或者把任务拆小一点。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 12 个工具 -->
+  <div class="row row-rev reveal">
+    <div class="row-text">
+      <div class="row-kicker"><i>02</i>12 个工具</div>
+      <h3>文件、邮件、技能，<br>都在手边。</h3>
+      <p class="row-sub">三类工具，12 个动作，全部在本机执行。</p>
+      <ul class="checks">
+        <li><b>文件 4 个：</b><code>list_dir</code>、<code>read_file</code>（行号分页，≤1 MB 文本）、<code>search_files</code>、<code>write_file</code>。</li>
+        <li><b>邮件 5 个：</b><code>mail_list</code>、<code>mail_read</code>、<code>mail_search</code>、<code>mail_send</code>、<code>mail_reply</code>——复用 ke-macos-mail 的读取与发送脚本。</li>
+        <li><b>技能 3 个：</b><code>list_skills</code>、<code>read_skill</code>、<code>run_skill</code>——从 <code>~/.agents/skills</code>、<code>~/Doubao/skills</code> 发现本机 ke-* 技能，在技能目录内 <code>/bin/zsh -lc</code> 执行，120 秒超时。</li>
+        <li>顶栏的技能菜单可以指定一个技能，也可以选「不用指定技能」让模型自己挑。</li>
+      </ul>
+    </div>
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="Agent 执行完成 · 查看目录、写入文件两步都为绿色完成态，末尾给出结果摘要" aria-label="放大查看 Agent 完成态截图">
+        <img src="assets/lc-agent-done.webp" width="2000" height="1571" alt="Agent 对话完成态：查看目录 /tmp/agent-demo 与写入文件 /tmp/agent-demo/清单.txt 两张步骤卡片均显示完成，模型回复列出三个文件并已写入清单，底部 51 tokens · 7.1 tok/s" loading="lazy" decoding="async">
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:0">
+    <article class="card reveal">
+      <span class="mini-tag">安全边界</span>
+      <h3>白名单路径，软链逐段解析。</h3>
+      <p>agentResolvePath 只放行 <code>~</code>、<code>/Volumes</code>、<code>/tmp</code>，逐段 <code>lstat</code> + <code>readlink</code> 解析软链接后再判断。<code>~/.ssh</code>、<code>~/.gnupg</code>、<code>~/.aws</code>、<code>~/.kube</code>，以及钥匙串、邮件、信息、Cookie、Safari 与 KeMacWorkbench / KeLocalChat / Doubao / Chrome 的数据目录一律拦截。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">本地 / 云端同一套</span>
+      <h3>小模型也能用工具，云端规则不变。</h3>
+      <p>本地用 Ollama tool calling，云端用 OpenAI 兼容 function calling；工具始终在本机执行，写文件、发邮件的确认规则不变。云端模型同样支持视觉（<code>data:image</code> base64 parts），推理模型的 reasoning_content 直接进思考区。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================
+     03 · 模型中心
+     ============================================================ -->
+<section class="sec sec-alt" id="models">
+  <div class="sec-head">
+    <span class="eyebrow">03 · 模型中心</span>
+    <h2>本地一页看全 Ollama，<br>云端一个协议接九家。</h2>
+    <p class="lede">本地模型与云端模型各占一个标签页，⌘2 / ⌘3 直达；聊天顶栏的模型入口会按你在用的模型自动落到对应标签页。选过云端就用云端，云端模型被删自动回退本地。</p>
+  </div>
+
+  <!-- 本地模型 -->
+  <div class="row reveal">
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="本地模型 · 服务状态、已加载到内存、模型库与能力标签；3 个模型共 15.6 GB" aria-label="放大查看本地模型页截图">
+        <img src="assets/lc-local-models.webp" width="2000" height="1571" alt="本地模型页面：顶部卡显示本地模型 v0.40.25 运行中、3 个模型、15.6 GB 模型占用、1 个已加载、端口 11434；已加载到内存为 mimo-v2.6:9b；模型库列出 mimo-v2.6:9b、qwen3.5:9b、qwen3.5:4b，带工具 / 思考 / 补全 / 视觉能力标签与最大上下文、引擎、大小、更新时间" loading="lazy" decoding="async">
+      </button>
+    </div>
+    <div class="row-text">
+      <div class="row-kicker"><i>01</i>本地模型</div>
+      <h3>模型库、内存与配置，<br>一页掌控。</h3>
+      <p class="row-sub">Ollama 推理引擎 · 服务、模型库与全部配置项一页掌控。</p>
+      <p>顶部主视觉卡给出服务状态、版本、端口与四张数字卡（模型数 / 模型占用 / 已加载 / 端口），重启、停止、刷新都在手边。下面的模型库把每个模型的参数量、量化、能力标签、最大上下文、引擎、大小与更新时间排开。</p>
+      <ul class="checks">
+        <li>一键加载 / 卸载到内存，看得到「已加载」与剩余驻留时间；「用于对话」一键切换当前模型。</li>
+        <li>能力标签自动识别：工具、思考、补全、视觉——能干什么一眼看清。</li>
+        <li>模型卡可一键复制模型名；顶部接口地址 <code>127.0.0.1:11434</code> 一键复制。</li>
+        <li>运行环境、服务日志尾部与刷新日志，全在同一页。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 配置 + 云端预设 -->
+  <div class="grid-2">
+    <article class="card reveal">
+      <button class="shot" type="button" data-caption="服务配置 · Ollama 全部 30 个环境变量按四组排开，保存后写入 LaunchAgent 并重启生效" aria-label="放大查看 Ollama 配置截图">
+        <img src="assets/lc-local-config.webp" width="2000" height="1571" alt="本地模型页面下半部分：三个模型卡片（含工具、思考、补全、视觉标签与加载到内存 / 用于对话按钮）与「服务配置」区，标注 Ollama 全部 30 个环境变量，第一组为网络与访问（监听地址 OLLAMA_HOST、允许的跨域来源 OLLAMA_ORIGINS）" loading="lazy" decoding="async">
+      </button>
+      <span class="mini-tag">本地模型 · 服务配置</span>
+      <h3>30 项 OLLAMA_* 配置，一页调完。</h3>
+      <p>按网络与访问、模型与内存、性能与缓存、调试与维护四组排开，每项写清默认值、建议与影响；改完点保存，写入 Homebrew LaunchAgent（sh.brew.ollama.plist）并重启服务生效，空值恢复默认。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <button class="shot" type="button" data-caption="云端模型 · 9 个服务商预设：DeepSeek、通义千问、Kimi、智谱 GLM、硅基流动、豆包、OpenAI、OpenRouter、自定义" aria-label="放大查看云端模型页截图">
+        <img src="assets/lc-cloud.webp" width="2000" height="1571" alt="云端模型页面：顶部卡显示 0 家服务商、0 个云端模型、当前对话为本地，标注 OpenAI 兼容接口与「API Key 存在系统钥匙串，不写进配置文件」；下方九张预设卡片：DeepSeek 深度求索、通义千问（阿里云百炼）、Kimi（月之暗面）、智谱 GLM、硅基流动 SiliconFlow、豆包（火山方舟）、OpenAI、OpenRouter、自定义（OpenAI 兼容）" loading="lazy" decoding="async">
+      </button>
+      <span class="mini-tag">云端模型 · 9 个预设</span>
+      <h3>九家服务商，填一个 Key 就能用。</h3>
+      <p>DeepSeek、通义千问、Kimi、智谱 GLM、硅基流动、豆包火山方舟、OpenAI、OpenRouter，加一个自定义（OpenAI 兼容）；统一走 <code>POST {baseURL}/chat/completions</code>，模型列表可手填、勾「视觉」，或一键从服务商拉取 <code>GET /models</code>。</p>
+    </article>
+  </div>
+
+  <!-- 云端编辑 -->
+  <div class="row row-rev reveal">
+    <div class="row-text">
+      <div class="row-kicker"><i>02</i>云端模型</div>
+      <h3>API Key 只进钥匙串，<br>不写配置文件。</h3>
+      <p class="row-sub">OpenAI 兼容接口：填 Base URL、API Key 和模型名（model id）。</p>
+      <ul class="checks">
+        <li>每个预设带好 Base URL 与常用模型：DeepSeek 给 deepseek-chat / deepseek-reasoner，通义千问给 qwen-plus / qwen-max / qwen-vl……编辑页里增删模型、点「测试」、点「用于对话」。</li>
+        <li>API Key 加密存进系统钥匙串（service <code>com.kelianwei.ke-local-chat.cloud</code>，account = 服务商 UUID）；<code>cloud-providers.json</code> 只存名称、Base URL 与模型列表。</li>
+        <li>云端同样支持视觉与 Agent 模式（function calling，工具仍在本机执行）；推理模型的 reasoning_content 直接进思考区。</li>
+        <li>「用于对话」一锤定音：选过云端就用云端，云端模型被删自动回退本地；本地模型也照常可用。</li>
+      </ul>
+    </div>
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="云端服务商编辑 · 服务商名称、Base URL、API Key、模型列表与「从服务商拉取模型列表」" aria-label="放大查看云端服务商编辑页截图">
+        <img src="assets/lc-cloud-editor.webp" width="2000" height="1571" alt="云端服务商编辑页：服务商名称 DeepSeek 深度求索、Base URL https://api.deepseek.com/v1、API Key 输入框，模型 2 个（deepseek-chat 与 deepseek-reasoner），带从服务商拉取模型列表、添加模型、视觉勾选与取消 / 保存按钮" loading="lazy" decoding="async">
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     04 · 工程实现
+     ============================================================ -->
+<section class="sec" id="engineering">
+  <div class="sec-head">
+    <span class="eyebrow">04 · 工程实现</span>
+    <h2>界面很轻，<br>底层很稳。</h2>
+    <p class="lede">本地模型对话不是工作台的一个页面，而是一个独立的 macOS 原生 App：和工作台互不依赖，共享的 Palette / Markdown / 工具类各复制一份，各自演进。不内嵌 HTTP 服务——没有远程展示需求，所有调用都在进程内完成。</p>
+  </div>
+
+  <div class="arch reveal" aria-label="架构示意">
+    <div class="arch-row">
+      <div class="arch-box">
+        <span class="arch-tag">界面层</span>
+        <b>SwiftUI 视图</b>
+        <small>会话侧栏 · 对话页 · 模型中心（本地 / 云端标签页）</small>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box">
+        <span class="arch-tag">状态层</span>
+        <b>LocalChatStore</b>
+        <small>@Observable @MainActor：会话、模型、云端、Agent 状态</small>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box">
+        <span class="arch-tag">服务层</span>
+        <b>Ollama · Cloud · Agent</b>
+        <small>流式对话 · SSE 与 function calling · 12 个本机工具</small>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box arch-box-accent">
+        <span class="arch-tag">本机</span>
+        <b>Ollama · 钥匙串 · 文件系统</b>
+        <small>127.0.0.1:11434 · 邮件脚本 · ke-* 技能</small>
+      </div>
+    </div>
+    <div class="arch-row arch-row-alt">
+      <div class="arch-box">
+        <span class="arch-tag">数据落盘</span>
+        <b>Application Support / KeLocalChat</b>
+        <small>conversations.json · cloud-providers.json · swift-build</small>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box">
+        <span class="arch-tag">流式协议</span>
+        <b>NDJSON / SSE</b>
+        <small>本地 /api/chat 逐行 NDJSON；云端 stream: true 的 SSE</small>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-box">
+        <span class="arch-tag">安全边界</span>
+        <b>路径白名单</b>
+        <small>~ / /Volumes / /tmp · 软链逐段解析 · 危险目录拦截</small>
+      </div>
+    </div>
+    <p class="arch-note"><b>一条硬约定：</b>不内嵌 HTTP 服务，对话、模型与工具调用全部在进程内完成；配置文件不存 API Key，只存名称、地址与模型列表。</p>
+  </div>
+
+  <div class="eng-grid">
+    <article class="eng reveal">
+      <span class="num">01</span>
+      <h3>原生，全栈 Swift</h3>
+      <p>SwiftUI + Swift 6（macOS 14+），35 个源文件、10,906 行手写 Swift；零第三方 Swift 依赖，不引 Electron、不用 Python。Ollama 流式、SSE 解析、工具调用与钥匙串读写都是自己接的。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">02</span>
+      <h3>质量门，一条命令</h3>
+      <p><code>check.sh</code> = Swift 6 严格并发编译 + 全部单测：5 个测试文件、2,490 行、95 个 Swift Testing 用例，覆盖会话标题与切换、Agent 协议与确认、Ollama 快照与云端 SSE 解析等核心逻辑。</p>
+    </article>
+    <article class="eng reveal" data-d="2">
+      <span class="num">03</span>
+      <h3>Agent 的安全边界</h3>
+      <p>路径白名单只放行 <code>~</code>、<code>/Volumes</code>、<code>/tmp</code>，逐段 lstat + readlink 解析软链接；拦截 ~/.ssh、~/.gnupg、~/.aws、~/.kube、钥匙串、邮件、信息、Cookie、Safari 与其它 AI 工具的数据目录。</p>
+    </article>
+    <article class="eng reveal">
+      <span class="num">04</span>
+      <h3>密钥不进配置文件</h3>
+      <p>云端 API Key 只存系统钥匙串（service com.kelianwei.ke-local-chat.cloud，account = 服务商 UUID）；cloud-providers.json 只留名称、Base URL 与模型列表；SSE 解析、请求体、Agent 协议全部拆成可单测的纯函数。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">05</span>
+      <h3>流式协议自己接</h3>
+      <p>本地 <code>POST /api/chat</code> 逐行 NDJSON，云端 <code>stream: true</code> 的 SSE 解析 content / reasoning_content / reasoning / usage / error；随时可停止，结束后给出「输出 N tokens · X 秒」。</p>
+    </article>
+    <article class="eng reveal" data-d="2">
+      <span class="num">06</span>
+      <h3>可重建，可迁移</h3>
+      <p>重建.command 或 build.sh 一条命令：编译 → 安装到 /Applications/本地模型对话.app；本机自签名证书 KeMac Local Signing，重编译不掉授权；数据集中在 ~/Library/Application Support/KeLocalChat，构建缓存单独放在 swift-build，不进 iCloud。</p>
+    </article>
+  </div>
+  <p class="eng-foot">13,396 行 Swift（源码 10,906 + 测试 2,490）· 95 个 @Test · 0 个第三方依赖 · Bundle ID com.kelianwei.ke-local-chat</p>
+</section>
+
+<!-- ============================================================
+     05 · 规格
+     ============================================================ -->
+<section class="sec sec-alt" id="specs">
+  <div class="sec-head">
+    <span class="eyebrow">05 · 规格</span>
+    <h2>一个窗口，两个标签页，<br>一张表看完。</h2>
+    <p class="lede">快捷键统一走 ⌘；主页面只有「本地对话」与「模型中心」，其余开关都收在顶栏与菜单里。窗口最小 760×560，默认 1220×840。</p>
+  </div>
+
+  <div class="spec-wrap reveal">
+    <table class="spec-table">
+      <thead>
+        <tr><th>入口 / 模块</th><th>快捷键</th><th>它做什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>本地对话</td><td>⌘1</td>
+          <td>左侧多会话侧栏（宽 236，新建 / 切换 / 删除）+ 聊天面板：气泡、Markdown 与代码高亮、思考过程折叠、工具步骤卡片、确认卡片、附件与输入框。</td>
+        </tr>
+        <tr>
+          <td>本地模型</td><td>⌘2</td>
+          <td>Ollama 服务卡（状态 / 版本 / 端口 / 重启 / 停止 / 刷新）、已加载到内存、模型库（加载 / 卸载、上下文 / 引擎 / 大小 / 更新时间、用于对话）与 30 项服务配置。</td>
+        </tr>
+        <tr>
+          <td>云端模型</td><td>⌘3</td>
+          <td>9 个服务商预设与自定义、服务商编辑（名称 / Base URL / API Key / 模型列表 / 视觉 / 拉取模型）、测试与用于对话。</td>
+        </tr>
+        <tr>
+          <td>新对话</td><td>⌘N</td>
+          <td>新建会话；空对话在切换或新建时自动清理。</td>
+        </tr>
+        <tr>
+          <td>刷新模型列表</td><td>⌘R</td>
+          <td>重新读取 Ollama 状态与模型库。</td>
+        </tr>
+        <tr>
+          <td>进入 / 退出全屏</td><td>⌃⌘F</td>
+          <td>主窗口切换全屏。</td>
+        </tr>
+        <tr>
+          <td>打开说明</td><td>⌘?</td>
+          <td>打开 Application Support 里的 README 说明文档。</td>
+        </tr>
+        <tr>
+          <td>顶栏开关</td><td>—</td>
+          <td>Agent 开关、技能菜单、逐项确认 / 全部授权、思考、模型入口（点开进模型中心）。</td>
+        </tr>
+        <tr>
+          <td>文件上传</td><td>—</td>
+          <td>回形针选文件：文本 / 代码、PDF、Word / RTF / ODT、图片；限额文本 8 MB、文档 16 MB、图片 20 MB、PDF 40 MB。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="spec-chips">
+    <div class="spec-chip reveal"><b>12 个</b><span>Agent 工具：文件 4、邮件 5、技能 3</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>4 类</b><span>需确认动作：write_file、mail_send、mail_reply、run_skill</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>5 轮</b><span>单次任务的工具调用上限，到顶提示「继续」</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>9 家</b><span>云端服务商预设，统一 OpenAI 兼容接口</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>30 项</b><span>OLLAMA_* 环境变量，四组分类、保存即重启生效</span></div>
+    <div class="spec-chip reveal"><b>4 类</b><span>附件支持：文本 / 代码、PDF、Word / RTF / ODT、图片</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>6000 字</b><span>单个文本附件截断上限，历史附件预算 12000 字符</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>95 项</b><span>Swift Testing 用例，5 个测试文件、2,490 行</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>35 个</b><span>源文件、10,906 行手写 Swift</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>0 个</b><span>第三方 Swift 依赖</span></div>
+  </div>
+  <p class="spec-note">本页所有界面截图均来自本机运行中的本地模型对话 v1.0，未做视觉合成或重绘。<br>界面里的数字是截图当时的真实状态——它们会随使用继续变化。</p>
+</section>
+
+</main>
+
+<!-- ============================================================
+     页脚
+     ============================================================ -->
+<footer class="footer">
+  <img src="assets/lc-icon.webp" width="74" height="74" alt="本地模型对话图标" loading="lazy">
+  <h2>本地模型对话</h2>
+  <p class="foot-tag">模型在本地跑，工具在手边。<br>由柯联威独立设计、开发与持续迭代。</p>
+  <div class="foot-links">
+    <a href="#top">回到顶部 ↑</a>
+    <a href="#chat">本地对话</a>
+    <a href="#agent">Agent 模式</a>
+    <a href="#models">模型中心</a>
+    <a href="#engineering">工程实现</a>
+    <a href="#specs">规格</a>
+    <a href="index.html">Ke Mac 工作台</a>
+    <a href="https://github.com/kelianwei" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+  <div class="foot-rule"></div>
+  <p class="foot-fine">
+    SwiftUI · Swift 6 · Ollama · OpenAI 兼容 · SSE · Keychain · macOS 14+<br>
+    <b>© 2026 柯联威</b> · 页面截图来自本机真实运行的本地模型对话 v1.0
+  </p>
+</footer>
+
+<!-- ============================================================
+     Lightbox
+     ============================================================ -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="查看大图">
+  <button class="lb-close" id="lbClose" type="button" aria-label="关闭大图">×</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(function () {
+  var doc = document.documentElement;
+  doc.classList.add('js');
+
+  /* ---------- 滚动揭示 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  var counters = document.querySelectorAll('[data-count]');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target) || target === 0 || reduceMotion) return;
+    var start = null, dur = 1300;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(target * eased);
+      el.textContent = val.toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString('en-US');
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          animateCount(e.target);
+          cio.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* ---------- 导航：高亮当前区块 / 移动端展开 ---------- */
+  var nav = document.getElementById('nav');
+  var navToggle = document.getElementById('navToggle');
+  var navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  navLinks.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  var pageLinks = Array.prototype.slice.call(navLinks.querySelectorAll('a[href^="#"]'));
+  var sections = pageLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function updateActive() {
+    var y = window.scrollY + 120, cur = null;
+    sections.forEach(function (s) { if (s.offsetTop <= y) cur = s; });
+    pageLinks.forEach(function (a) {
+      a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur.id);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () { updateActive(); ticking = false; });
+    }
+  }, { passive: true });
+  updateActive();
+
+  /* ---------- Lightbox ---------- */
+  var lb = document.getElementById('lb');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lbClose = document.getElementById('lbClose');
+  var lastFocus = null;
+  function openLb(btn) {
+    var img = btn.querySelector('img');
+    if (!img) return;
+    lastFocus = btn;
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = btn.getAttribute('data-caption') || img.alt || '';
+    lb.classList.add('open');
+    document.body.classList.add('lb-open');
+    lbClose.focus();
+  }
+  function closeLb() {
+    lb.classList.remove('open');
+    document.body.classList.remove('lb-open');
+    lbImg.removeAttribute('src');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button.shot') : null;
+    if (btn) { openLb(btn); return; }
+    if (e.target === lb || e.target.closest('#lbClose')) closeLb();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeLb();
+  });
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 **https://kelianwei.github.io/**
 
-站内页面：主页 `index.html`、技能图鉴 `skills.html`、互动简历 `resume/index.html`。
+站内页面：主页 `index.html`、技能图鉴 `skills.html`、本地模型对话 `local-chat.html`、互动简历 `resume/index.html`。
 
 ## 页面结构
 
@@ -12,12 +12,13 @@
 | --- | --- |
 | `index.html` | 工作台主页：Hero、数据条、AI 沉淀、内容创作、系统管理、菜单栏与自动化、工程实现、模块规格 |
 | `skills.html` | 技能图鉴：14 个 ke-* 自研技能逐项拆解，含技能中心截图、自然语言用法、执行链路、技术栈与边界，附技术栈总览与 14 行速查表 |
+| `local-chat.html` | 本地模型对话：独立 macOS 聊天工具介绍，含本地 / 云端对话、Agent 工具与确认卡片、Ollama 模型管理与配置、云端服务商、工程实现与规格表 |
 | `resume/index.html` | macOS 桌面风格互动简历 |
 
 ## 特点
 
 - **单文件页面**：每个 `.html` 内联全部 CSS / JS，无构建步骤、无 CDN 请求；站内各页互相链接。
-- **真实截图**：`assets/` 下 20 张 WebP 均来自本机运行中的 Ke Mac 工作台 v2.0，未做合成或重绘。
+- **真实截图**：`assets/` 下 29 张 WebP 均来自本机运行中的 Ke Mac 工作台 v2.0 与本地模型对话 v1.0，未做合成或重绘。
 - **交互**：滚动揭示、数字滚动、滚动高亮导航、点击截图灯箱放大、移动端汉堡菜单；尊重 `prefers-reduced-motion`。
 - **响应式**：桌面 / 平板 / 手机三档布局，规格表在窄屏可横向滚动。
 
@@ -25,21 +26,22 @@
 
 ```bash
 python3 -m http.server 8899
-# 打开 http://127.0.0.1:8899/ 或 /skills.html
+# 打开 http://127.0.0.1:8899/ 或 /skills.html、/local-chat.html
 ```
 
 ## 目录
 
 ```
-index.html      工作台主页（HTML + 内联 CSS / JS）
-skills.html     技能图鉴（HTML + 内联 CSS / JS）
-resume/         互动简历页
-assets/         截图与图标（WebP，约 1.9 MB）
+index.html       工作台主页（HTML + 内联 CSS / JS）
+skills.html      技能图鉴（HTML + 内联 CSS / JS）
+local-chat.html  本地模型对话介绍页（HTML + 内联 CSS / JS）
+resume/          互动简历页
+assets/          截图与图标（WebP，约 2.5 MB）
 README.md
 ```
 
 ## 说明
 
-页面中所有界面截图与数字均来自真实运行的 Ke Mac 工作台（macOS 原生应用，SwiftUI + Swift 6）。界面里的数值是截图当时的真实状态。
+页面中所有界面截图与数字均来自真实运行的 Ke Mac 工作台与本地模型对话（macOS 原生应用，SwiftUI + Swift 6）。界面里的数值是截图当时的真实状态。
 
 © 2026 柯联威
