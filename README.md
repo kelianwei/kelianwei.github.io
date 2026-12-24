@@ -1,27 +1,22 @@
-# Ke Mac 工作台 · 单页宣传页
+# Ke Mac 工作台 · 产品站
 
-[Ke Mac 工作台](https://github.com/kelianwei) 的产品介绍单页，Apple 产品页风格，纯静态、零外部依赖（系统字体 + 本地截图资源），直接托管在 GitHub Pages：
+[Ke Mac 工作台](https://github.com/kelianwei) 的产品介绍站，Apple 产品页风格，纯静态、零外部依赖（系统字体 + 本地截图资源），直接托管在 GitHub Pages：
 
 **https://kelianwei.github.io/**
 
-同站还有一个互动简历页面（macOS 桌面风格）：`resume/index.html` → **https://kelianwei.github.io/resume/**
+站内页面：主页 `index.html`、技能图鉴 `skills.html`、互动简历 `resume/index.html`。
 
 ## 页面结构
 
-| 区块 | 内容 |
+| 页面 | 内容 |
 | --- | --- |
-| Hero | 应用图标、主张、入口与首页实拍 |
-| 数据条 | 9 入口 / 15 模块、52,832 行 Swift、288 个测试、0 第三方依赖、226 次提交、14 个自研技能 |
-| 01 · AI 沉淀 | AI 工具接入、技能中心、沉淀仓库、踩坑台账 |
-| 02 · 内容创作 | 网页采集、视频流水线、总结归档 |
-| 03 · 系统管理 | 系统清理、重装体检、备份管理、软件管理、VPN 管理 |
-| 04 · 菜单栏与自动化 | 菜单栏仪表盘、权限中心、快捷键、后台任务、系统开关、语音提醒等 |
-| 05 · 工程实现 | 架构示意 + 6 张工程卡片 |
-| 06 · 模块规格 | 9 个侧栏入口 + 设置 + 菜单栏的快捷键与职责表，10 个数字胶囊 |
+| `index.html` | 工作台主页：Hero、数据条、AI 沉淀、内容创作、系统管理、菜单栏与自动化、工程实现、模块规格 |
+| `skills.html` | 技能图鉴：14 个 ke-* 自研技能逐项拆解，含技能中心截图、自然语言用法、执行链路、技术栈与边界，附技术栈总览与 14 行速查表 |
+| `resume/index.html` | macOS 桌面风格互动简历 |
 
 ## 特点
 
-- **单文件页面**：`index.html` 内联全部 CSS / JS，无构建步骤、无 CDN 请求。
+- **单文件页面**：每个 `.html` 内联全部 CSS / JS，无构建步骤、无 CDN 请求；站内各页互相链接。
 - **真实截图**：`assets/` 下 20 张 WebP 均来自本机运行中的 Ke Mac 工作台 v2.0，未做合成或重绘。
 - **交互**：滚动揭示、数字滚动、滚动高亮导航、点击截图灯箱放大、移动端汉堡菜单；尊重 `prefers-reduced-motion`。
 - **响应式**：桌面 / 平板 / 手机三档布局，规格表在窄屏可横向滚动。
@@ -30,13 +25,15 @@
 
 ```bash
 python3 -m http.server 8899
-# 打开 http://127.0.0.1:8899/
+# 打开 http://127.0.0.1:8899/ 或 /skills.html
 ```
 
 ## 目录
 
 ```
-index.html      单页全部内容（HTML + 内联 CSS / JS）
+index.html      工作台主页（HTML + 内联 CSS / JS）
+skills.html     技能图鉴（HTML + 内联 CSS / JS）
+resume/         互动简历页
 assets/         截图与图标（WebP，约 1.9 MB）
 README.md
 ```
