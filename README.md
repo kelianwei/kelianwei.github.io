@@ -4,6 +4,8 @@
 
 **https://kelianwei.github.io/**
 
+同站还有一个互动简历页面（macOS 桌面风格）：`resume/index.html` → **https://kelianwei.github.io/resume/**
+
 ## 页面结构
 
 | 区块 | 内容 |
