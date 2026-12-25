@@ -26,7 +26,7 @@ deploy_and_wait() {
   out="$(lark-cli apps +deploy --file-path "./$file" --app-id "$app")"
   online="$(printf '%s' "$out" | json_get online_url)"
   if [ -n "$online" ]; then
-    echo "✓ $file 已上线（$app）"
+    echo "✓ ${file} 已上线（${app}）"
     return 0
   fi
   release_id="$(printf '%s' "$out" | json_get release_id)"
@@ -35,14 +35,14 @@ deploy_and_wait() {
     printf '%s\n' "$out" >&2
     return 1
   fi
-  echo "→ $file 已提交发布（$app / $release_id），等待完成…"
+  echo "→ ${file} 已提交发布（${app} / ${release_id}），等待完成…"
   for _ in $(seq 1 100); do
     sleep 3
     out="$(lark-cli apps +release-get --app-id "$app" --release-id "$release_id")"
     status="$(printf '%s' "$out" | json_get status)"
     case "$status" in
       finished)
-        echo "✓ $file 已上线（$app）"
+        echo "✓ ${file} 已上线（${app}）"
         return 0
         ;;
       failed|error|cancelled)
@@ -52,7 +52,7 @@ deploy_and_wait() {
         ;;
     esac
   done
-  echo "✗ $file 等待发布超时，稍后用 lark-cli apps +release-get 复查" >&2
+  echo "✗ ${file} 等待发布超时，稍后用 lark-cli apps +release-get 复查" >&2
   return 1
 }
 
