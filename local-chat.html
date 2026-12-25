@@ -1347,5 +1347,29 @@ window.KE_I18N={"leaf":{"本地模型对话":["Local Model Chat","ローカル�
   });
 })();
 </script>
+<script id="ke-doubao-page-links">
+(function(){
+  var h = location.hostname;
+  if (!/(\.doubao\.link|\.feishu\.link)$/.test(h)) return;
+  var map = {
+    'index.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2',
+    'skills.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc',
+    'local-chat.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg'
+  };
+  var links = document.querySelectorAll('a[href]');
+  for (var i = 0; i < links.length; i++) {
+    var a = links[i], href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('//') === 0 || /^[a-zA-Z][\w+.-]*:/.test(href)) continue;
+    var m = href.match(/^\.?\/?([^?#]+)([?#].*)?$/);
+    if (!m) continue;
+    var path = m[1], tail = m[2] || '';
+    if (path.indexOf('resume/') === 0) {
+      a.setAttribute('href', 'https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8' + tail);
+    } else if (map[path]) {
+      a.setAttribute('href', map[path] + tail);
+    }
+  }
+})();
+</script>
 </body>
 </html>
