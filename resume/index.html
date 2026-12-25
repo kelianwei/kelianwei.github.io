@@ -764,6 +764,51 @@ html.ke-desktop-lock #dock{max-width:calc(var(--ke-vw, 1280px) - 24px)!important
 html.ke-desktop-lock .ql-panel{width:min(720px,calc(var(--ke-vw, 1280px) - 48px))!important;height:min(620px,calc(var(--ke-vh, 800px) - 90px))!important}
 html.ke-desktop-lock #about-mac{width:340px!important}
 </style>
+<!-- 隐藏豆包 Link 平台注入的「豆包 AI 生成」水印（平台浮层，不在页面内容里） -->
+<style id="ke-no-doubao-watermark">
+#miaoda-html-comment,
+iframe[src^="https://comment.doubao.link/"]{display:none!important}
+</style>
+<script id="ke-no-doubao-watermark-js">
+(function(){
+  var MARK='style[data-ke-no-watermark]';
+  var CSS='.ccm-header-watermark{display:none!important}';
+  function inject(sr){
+    if(!sr) return;
+    if(!sr.querySelector(MARK)){
+      var st=document.createElement('style');
+      st.setAttribute('data-ke-no-watermark','');
+      st.textContent=CSS;
+      sr.appendChild(st);
+    }
+    var wm=sr.querySelector('.ccm-header-watermark');
+    if(wm) wm.style.setProperty('display','none','important');
+    if(!sr.__keWmWatch){
+      try{
+        sr.__keWmWatch=new MutationObserver(function(){
+          if(!sr.querySelector(MARK)) inject(sr);
+        });
+        sr.__keWmWatch.observe(sr,{childList:true,subtree:true});
+      }catch(e){}
+    }
+  }
+  function scan(){
+    document.querySelectorAll('#ccm-html-header-ssr,[data-miaoda-overlay]').forEach(function(el){
+      if(el.shadowRoot) inject(el.shadowRoot);
+    });
+    var f=document.getElementById('miaoda-html-comment');
+    if(f && f.style.display!=='none') f.style.setProperty('display','none','important');
+  }
+  scan();
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','src']});
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',scan);
+  window.addEventListener('load',scan);
+  document.addEventListener('visibilitychange',scan);
+  setInterval(scan,1000);
+})();
+</script>
 </head>
 <body>
 <div id="wallpaper"></div>
