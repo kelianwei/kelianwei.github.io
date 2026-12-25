@@ -1419,6 +1419,7 @@ function openApp(id){
 function closeApp(id){
   const w = winById(id);
   if (isMobile() || !w) return;
+  if (id === 'trash') { document.getElementById('quicklook').classList.remove('show'); document.getElementById('trash-alert').classList.remove('show'); }
   w.classList.add('closing');
   setTimeout(() => {
     w.classList.remove('closing','minimized','maximized','focused');
@@ -1892,6 +1893,7 @@ const noteHTML = n => '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><
     emptyEl.style.display = 'flex';
     emptyBtn.disabled = true;
     document.querySelector('.dock-item.trash .app-icon img').src = ICONS.trashempty;
+    document.querySelector('.trash-hint').style.visibility = 'hidden';
     refreshCount();
   });
   alertEl.addEventListener('click', e => { if (e.target === alertEl) alertEl.classList.remove('show'); });
