@@ -21,6 +21,7 @@
 - **真实截图**：`assets/` 下 29 张 WebP 均来自本机运行中的 Ke Mac 工作台 v2.0 与本地模型对话 v1.0，未做合成或重绘。
 - **交互**：滚动揭示、数字滚动、滚动高亮导航、点击截图灯箱放大、移动端汉堡菜单；尊重 `prefers-reduced-motion`。
 - **响应式**：桌面 / 平板 / 手机三档布局，规格表在窄屏可横向滚动。
+- **多语言**：四个页面均支持简体中文 / English / 日本語。顶部语言切换（中 / EN / 日）会记住选择并跨页生效；也可用 `?lang=zh`、`?lang=en`、`?lang=ja` 直接指定。首次访问按浏览器语言自动选择（中文 → 中文、日语 → 日语、其他 → 英文）。
 
 ## 本地预览
 
@@ -28,6 +29,23 @@
 python3 -m http.server 8899
 # 打开 http://127.0.0.1:8899/ 或 /skills.html、/local-chat.html
 ```
+
+## 同步更新 GitHub Pages 与豆包 Link
+
+源文件以本目录（`~/Documents/网页`）为准。改完页面后，在本目录执行：
+
+```bash
+./sync.sh "更新说明"
+```
+
+脚本会先提交并推送到 GitHub Pages，再把 4 个页面覆盖部署到已有的豆包 Link 应用，并等待发布完成。
+
+| 页面 | 源文件 | 豆包 Link app_id |
+| --- | --- | --- |
+| Ke Mac 工作台首页 | `index.html` | `app_17mm952kne2` |
+| 技能图鉴 | `skills.html` | `app_17mngqksgrc` |
+| 本地模型对话 | `local-chat.html` | `app_17mn5ahr9pg` |
+| 互动简历 | `resume/index.html` | `app_17mma9jx1u8` |
 
 ## 目录
 
@@ -37,6 +55,7 @@ skills.html      技能图鉴（HTML + 内联 CSS / JS）
 local-chat.html  本地模型对话介绍页（HTML + 内联 CSS / JS）
 resume/          互动简历页
 assets/          截图与图标（WebP，约 2.5 MB）
+sync.sh          一键同步：推送 GitHub Pages + 覆盖部署 4 个豆包 Link
 README.md
 ```
 

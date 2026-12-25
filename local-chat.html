@@ -496,6 +496,287 @@ body.lb-open{overflow:hidden}
   .shot,.btn{transition:none}
 }
 </style>
+<!-- ke-i18n:start -->
+<script id="ke-i18n-boot">
+(function(){
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(e){}
+  if (q) { q=String(q).toLowerCase(); if (q!=='zh'&&q!=='en'&&q!=='ja') q=null; }
+  var s=null; try{ s=localStorage.getItem('ke-lang'); }catch(e){}
+  if (s) { s=String(s).toLowerCase(); if (s!=='zh'&&s!=='en'&&s!=='ja') s=null; }
+  var n=''; try{ n=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase(); }catch(e){}
+  var lang=q||s|| (n.indexOf('zh')===0?'zh':(n.indexOf('ja')===0?'ja':'en'));
+  window.__KE_LANG=lang;
+  document.documentElement.lang = lang==='zh'?'zh-CN':(lang==='ja'?'ja':'en');
+  document.documentElement.setAttribute('data-ke-lang',lang);
+  if (q) { try{ localStorage.setItem('ke-lang',lang); }catch(e){} }
+})();
+window.KE_I18N={"leaf":{"本地模型对话":["Local Model Chat","ローカルモデルチャット"],"独立 App":["Standalone App","独立アプリ"],"本地对话":["Local Chat","ローカルチャット"],"模型中心":["Model Center","モデルセンター"],"工程实现":["Engineering","実装"],"规格":["Specs","仕様"],"工作台首页 ↗":["Workbench Home ↗","ワークベンチホーム ↗"],"一个为 macOS 手写的本地模型聊天工具：接上本机 Ollama 就能聊，也能切到 DeepSeek、通义千问、Kimi 等 9 家云端模型；开启 Agent 模式，模型会直接看目录、读文件、写文档、查发邮件、跑 ke-* 技能——工具全部在这台 Mac 上执行，危险操作先问你一句。":["A hand-written macOS chat client for local models: connect to Ollama on this Mac and chat, or switch to 9 cloud providers like DeepSeek, Qwen, and Kimi. Turn on Agent mode and the model can browse directories, read files, write documents, search mail, send emails, and run ke-* skills — all tools execute on this Mac, and risky actions ask you first.","個人用に手書きした macOS ローカルモデルチャットアプリ：この Mac の Ollama につなげばすぐチャット、DeepSeek・通義千問・Kimi など 9 社のクラウドモデルにも切替可能。Agent モードを開くと、モデルはディレクトリを見て、ファイルを読み、文書を書き、メールを検索・送信し、ke-* スキルを実行できる。ツールはすべてこの Mac 上で実行し、危険な操作の前には必ず確認する。"],"探索全部功能":["Explore all features","すべての機能を見る"],"查看技术规格 ›":["View tech specs ›","技術仕様を見る ›"],"← 返回 Ke Mac 工作台首页":["← Back to Ke Mac Workbench home","← Ke Mac ワークベンチホームへ戻る"],"向下滚动":["Scroll down","下へスクロール"],"行手写 Swift 源码，分布在 35 个源文件":[" lines of hand-written Swift source across 35 source files"," 行の手書き Swift ソース、35 個のソースファイル"],"个自动化测试，5 个测试文件、2,490 行":[" automated tests, 5 test files, 2,490 lines"," 件の自動テスト、5 テストファイル・2,490 行"],"个 Agent 工具：文件 4 · 邮件 5 · 技能 3":[" Agent tools: 4 file · 5 mail · 3 skill"," 個の Agent ツール：ファイル 4 · メール 5 · スキル 3"],"个云端服务商预设，统一走 OpenAI 兼容接口":[" cloud provider presets, all via the OpenAI-compatible interface"," 個のクラウドプロバイダープリセット、すべて OpenAI 互換 API"],"项 Ollama 环境变量，一页查看、保存即生效":[" Ollama environment variables, one page, effective on save"," 個の Ollama 環境変数、1 ページで確認し保存で即反映"],"个第三方 Swift 依赖，不用 Electron 也不用 Python":[" third-party Swift dependencies — no Electron, no Python"," 個のサードパーティ Swift 依存。Electron も Python も使わない"],"01 · 本地对话":["01 · Local Chat","01 · ローカルチャット"],"接上 Ollama，马上就能聊。":["Connect Ollama and start chatting right away.","Ollama につなげば、すぐにチャット。"],"本机跑什么模型，就在模型中心里挑；没有云端 Key 也能用。流式输出、Markdown 与代码高亮、思考过程和 token 统计，一个都不少；聊过的会话自动落盘，重启还在。":["Pick whatever models run on this Mac in Model Center; works without any cloud API key. Streaming output, Markdown and code highlighting, thinking process, and token stats — none missing. Conversations save to disk automatically and return after restart.","この Mac で動くモデルをモデルセンターで選ぶ。クラウド Key がなくても使える。ストリーミング、Markdown とコードハイライト、思考プロセス、トークン統計は全部そろう。会話は自動でディスクに保存され、再起動しても残る。"],"文件与图片":["Files & Images","ファイルと画像"],"丢给它一个文件，接着聊。":["Hand it a file and keep talking.","ファイルを渡して、そのまま続けてチャット。"],"回形针选文件，四类都能读：文本 / 代码（UTF-8、GB18030）、PDF（PDFKit）、Word / RTF / ODT（textutil）、图片（PNG / JPEG / WebP / GIF / BMP 原样，HEIC / TIFF 自动转 PNG）。文本进上下文有预算——单个附件截断 6000 字符、历史附件合计 12000 字符；图片要求当前模型支持视觉。":["Use the paperclip to pick files; four kinds are readable: text / code (UTF-8, GB18030), PDF (PDFKit), Word / RTF / ODT (textutil), and images (PNG / JPEG / WebP / GIF / BMP as-is, HEIC / TIFF auto-converted to PNG). Text entering the context is budgeted: 6,000 chars per attachment, 12,000 chars total for history attachments; images require the current model to support vision.","クリップでファイルを選択、4 種類を読める：テキスト / コード（UTF-8、GB18030）、PDF（PDFKit）、Word / RTF / ODT（textutil）、画像（PNG / JPEG / WebP / GIF / BMP はそのまま、HEIC / TIFF は自動で PNG に変換）。テキストはコンテキスト予算あり：1 添付 6,000 文字で打ち切り、履歴添付は合計 12,000 文字まで。画像は現在のモデルがビジョン対応である必要あり。"],"文本 / 代码":["Text / code","テキスト / コード"],"图片视觉":["Image vision","画像ビジョン"],"6000 字截断":["6,000 char truncation","6,000 字で打ち切り"],"12000 字历史预算":["12,000 char history budget","履歴 12,000 字予算"],"多会话侧栏":["Multi-chat sidebar","マルチ会話サイドバー"],"聊过的，都还在。":["Everything you've chatted stays.","話したことは、すべて残る。"],"⌘N 新对话":["⌘N new chat","⌘N 新規チャット"],"20 字自动标题":["20-char auto title","20 字自動タイトル"],"右键删除":["Right-click delete","右クリックで削除"],"重启恢复":["Restore on restart","再起動で復元"],"流式与思考":["Streaming & thinking","ストリーミングと思考"],"边生成，边读完。":["Read along as it generates.","生成しながら、そのまま読める。"],"流式输出":["Streaming output","ストリーミング出力"],"思考过程折叠":["Collapsible thinking","思考プロセス折り畳み"],"随时停止":["Stop anytime","いつでも停止"],"token 统计":["Token stats","トークン統計"],"02 · Agent 模式":["02 · Agent Mode","02 · Agent モード"],"不只回答问题，还能动手做事。":["Not just answering — it can get things done.","質問に答えるだけでなく、手を動かす。"],"Agent 模式默认开启。模型能调用 12 个本机工具：看目录、读文件、搜文件、写文件，查邮件、读邮件、搜邮件、发邮件、回邮件，列出技能、读技能说明、执行技能命令。本地模型走 Ollama tool calling，云端模型走 OpenAI 兼容 function calling，工具都在这台 Mac 上执行，确认卡片是同一套。":["Agent mode is on by default. The model can call 12 local tools: list directories, read files, search files, write files; list mail, read mail, search mail, send mail, reply to mail; list skills, read skill docs, run skill commands. Local models use Ollama tool calling, cloud models use OpenAI-compatible function calling; tools all run on this Mac, and the confirmation cards are the same set.","Agent モードは既定でオン。モデルは 12 個の本機ツールを呼べる：ディレクトリ一覧、ファイル読み取り、ファイル検索、ファイル書き込み、メール一覧・読み取り・検索・送信・返信、スキル一覧・説明読み取り・コマンド実行。ローカルモデルは Ollama tool calling、クラウドは OpenAI 互換 function calling。ツールはすべてこの Mac で実行し、確認カードは同じ一套。"],"写文件之前，先问你一句。":["Before writing a file, it asks you first.","ファイルを書く前に、まず確認する。"],"路径、方式、内容预览，都写在确认卡片里。":["Path, mode, and content preview are all on the confirmation card.","パス、方式、内容プレビューを確認カードに明記。"],"写入文件、发送邮件、回复邮件、执行技能命令这 4 类动作，默认都要过确认卡片：卡片写清路径、新建还是覆盖、字符数与写入内容预览；点「拒绝」模型立即收手，点「允许并继续」才真正执行。":["Four action types — write file, send mail, reply to mail, run skill command — go through a confirmation card by default: the card spells out the path, new vs. overwrite, character count, and a preview of what will be written. Click “Deny” and the model stops immediately; click “Allow & Continue” to actually execute.","ファイル書き込み、メール送信、メール返信、スキルコマンド実行の 4 種は既定で確認カードを通る：パス、新規か上書きか、文字数、書き込む内容のプレビューを明記。「拒否」を押すとモデルは即座に手を止め、「許可して続行」で実際に実行。"],"默认「逐项确认」；点一下顶栏芯片切成「全部授权」，步骤卡片照样逐条展示，只是不再打断你。":["Default is “confirm each step”; click the top-bar chip to switch to “Allow all.” Step cards still show every item — they just stop interrupting you.","既定は「項目ごとに確認」。トップバーのチップを押すと「すべて許可」に切替。ステップカードは引き続き 1 件ずつ表示され、中断されなくなるだけ。"],"每一步工具调用都是一张步骤卡片：运行中 / 完成 / 等待确认，结果摘要附在下面。":["Every tool call is a step card: running / done / awaiting confirmation, with a result summary underneath.","すべてのツール呼び出しはステップカード：実行中 / 完了 / 確認待ち、結果要約が下に付く。"],"单次任务最多 5 轮工具调用；到上限会提示可以回复「继续」接着做，或者把任务拆小一点。":["A single task allows at most 5 rounds of tool calls; at the limit it suggests replying “Continue,” or splitting the task smaller.","1 回のタスクで最大 5 ラウンドのツール呼び出し。上限に達すると「続けて」と返すかタスクを小さく分けるよう案内。"],"文件、邮件、技能，都在手边。":["Files, mail, skills — all within reach.","ファイル、メール、スキルが、すぐ手元に。"],"三类工具，12 个动作，全部在本机执行。":["Three tool groups, 12 actions, all executed locally.","3 系統のツール、12 の動作、すべて本機で実行。"],"顶栏的技能菜单可以指定一个技能，也可以选「不用指定技能」让模型自己挑。":["The top-bar skill menu can pin a skill, or pick “No skill specified” and let the model choose.","トップバーのスキルメニューでスキルを指定でき、「指定なし」でモデルに選ばせることもできる。"],"安全边界":["Safety boundaries","安全境界"],"白名单路径，软链逐段解析。":["Whitelisted paths; symlinks resolved segment by segment.","ホワイトリストパス、シンボリックリンクは段ごとに解決。"],"本地 / 云端同一套":["Same rules for local / cloud","ローカル / クラウドで同じ一套"],"小模型也能用工具，云端规则不变。":["Small models can use tools too; cloud rules unchanged.","小さいモデルでもツールが使える。クラウドのルールは変わらない。"],"03 · 模型中心":["03 · Model Center","03 · モデルセンター"],"本地一页看全 Ollama，云端一个协议接九家。":["All of local Ollama on one page; nine cloud providers on one protocol.","ローカルは Ollama を 1 ページで、クラウドは 1 つのプロトコルで 9 社。"],"本地模型与云端模型各占一个标签页，⌘2 / ⌘3 直达；聊天顶栏的模型入口会按你在用的模型自动落到对应标签页。选过云端就用云端，云端模型被删自动回退本地。":["Local and cloud models each have a tab, ⌘2 / ⌘3 jump straight there; the model entry in the chat top bar lands automatically on the matching tab for the model in use. Once you've chosen cloud, it stays cloud; if that cloud model is deleted, it falls back to local automatically.","ローカルモデルとクラウドモデルは各 1 タブ、⌘2 / ⌘3 で直行。チャットトップバーのモデル入口は使用中のモデルに応じて対応タブへ自動で移る。クラウドを選んだらクラウドのまま、クラウドモデルが削除されると自動でローカルへ戻る。"],"模型库、内存与配置，一页掌控。":["Model library, memory, and config on one page.","モデルライブラリ、メモリ、設定を 1 ページで。"],"Ollama 推理引擎 · 服务、模型库与全部配置项一页掌控。":["Ollama inference engine · service, model library, and all config items on one page.","Ollama 推論エンジン · サービス、モデルライブラリ、全設定項目を 1 ページで。"],"顶部主视觉卡给出服务状态、版本、端口与四张数字卡（模型数 / 模型占用 / 已加载 / 端口），重启、停止、刷新都在手边。下面的模型库把每个模型的参数量、量化、能力标签、最大上下文、引擎、大小与更新时间排开。":["The top hero card shows service status, version, port, and four stat cards (models / model storage / loaded / port); restart, stop, and refresh are right there. Below, the model library lays out each model's parameter count, quantization, capability tags, max context, engine, size, and update time.","上部のメインビジュアルカードにサービ状態、バージョン、ポート、4 枚の数字カード（モデル数 / モデル使用量 / ロード済み / ポート）。再起動・停止・更新も手元に。下のモデルライブラリは各モデルのパラメータ数、量子化、能力タグ、最大コンテキスト、エンジン、サイズ、更新日時を並べる。"],"一键加载 / 卸载到内存，看得到「已加载」与剩余驻留时间；「用于对话」一键切换当前模型。":["One-click load / unload to memory, with “Loaded” and remaining residency time visible; “Use for chat” switches the current model in one click.","ワンクリックでメモリへロード / アンロード。「ロード済み」と残り滞在時間が見え、「チャットに使用」で現在モデルを 1 クリック切替。"],"能力标签自动识别：工具、思考、补全、视觉——能干什么一眼看清。":["Capability tags auto-detected: tools, thinking, completion, vision — what it can do at a glance.","能力タグを自動判定：ツール、思考、補完、ビジョン。何ができるか一目でわかる。"],"运行环境、服务日志尾部与刷新日志，全在同一页。":["Runtime environment, tail of the service log, and refresh log — all on the same page.","実行環境、サービスログ末尾、更新ログ、すべて同じページに。"],"本地模型 · 服务配置":["Local models · Service config","ローカルモデル · サービス設定"],"30 项 OLLAMA_* 配置，一页调完。":["30 OLLAMA_* settings tuned on one page.","30 項の OLLAMA_* 設定を 1 ページで調整。"],"按网络与访问、模型与内存、性能与缓存、调试与维护四组排开，每项写清默认值、建议与影响；改完点保存，写入 Homebrew LaunchAgent（sh.brew.ollama.plist）并重启服务生效，空值恢复默认。":["Arranged in four groups — network & access, model & memory, performance & cache, debugging & maintenance — each item spells out its default, recommendation, and impact. After editing, click Save to write into the Homebrew LaunchAgent (sh.brew.ollama.plist) and restart the service; empty values restore defaults.","ネットワークとアクセス、モデルとメモリ、性能とキャッシュ、デバッグと保守の 4 グループに整理。各項目に既定値、推奨、影響を明記。変更して保存を押すと Homebrew LaunchAgent（sh.brew.ollama.plist）へ書き込み、サービスを再起動して反映。空値は既定に戻る。"],"云端模型 · 9 个预设":["Cloud models · 9 presets","クラウドモデル · 9 プリセット"],"九家服务商，填一个 Key 就能用。":["Nine providers; fill in one key and go.","9 社のプロバイダー、Key を 1 つ入れれば使える。"],"API Key 只进钥匙串，不写配置文件。":["API keys go only into the Keychain, never into config files.","API Key はキーチェーンにだけ入り、設定ファイルには書かない。"],"OpenAI 兼容接口：填 Base URL、API Key 和模型名（model id）。":["OpenAI-compatible interface: fill in Base URL, API Key, and model name (model id).","OpenAI 互換 API：Base URL、API Key、モデル名（model id）を入力。"],"每个预设带好 Base URL 与常用模型：DeepSeek 给 deepseek-chat / deepseek-reasoner，通义千问给 qwen-plus / qwen-max / qwen-vl……编辑页里增删模型、点「测试」、点「用于对话」。":["Each preset ships with a Base URL and common models: DeepSeek gives deepseek-chat / deepseek-reasoner, Qwen gives qwen-plus / qwen-max / qwen-vl… On the edit page, add or remove models, click “Test,” and click “Use for chat.”","各プリセットに Base URL とよく使うモデルを用意：DeepSeek は deepseek-chat / deepseek-reasoner、通義千問は qwen-plus / qwen-max / qwen-vl… 編集ページでモデルを追加・削除し、「テスト」「チャットに使用」を押せる。"],"云端同样支持视觉与 Agent 模式（function calling，工具仍在本机执行）；推理模型的 reasoning_content 直接进思考区。":["Cloud also supports vision and Agent mode (function calling; tools still run locally); reasoning models' reasoning_content goes straight into the thinking area.","クラウドもビジョンと Agent モードに対応（function calling、ツールは依然として本機で実行）。推論モデルの reasoning_content はそのまま思考エリアへ。"],"「用于对话」一锤定音：选过云端就用云端，云端模型被删自动回退本地；本地模型也照常可用。":["“Use for chat” is decisive: once cloud is chosen it stays cloud; if the cloud model is deleted it falls back to local automatically; local models remain available as usual.","「チャットに使用」で確定：クラウドを選んだらクラウドのまま、クラウドモデルが削除されると自動でローカルへ戻る。ローカルモデルも普通に使える。"],"04 · 工程实现":["04 · Engineering","04 · 実装"],"界面很轻，底层很稳。":["Light UI, solid foundation.","画面は軽く、土台は堅い。"],"本地模型对话不是工作台的一个页面，而是一个独立的 macOS 原生 App：和工作台互不依赖，共享的 Palette / Markdown / 工具类各复制一份，各自演进。不内嵌 HTTP 服务——没有远程展示需求，所有调用都在进程内完成。":["Local Model Chat is not a page inside the workbench — it's a standalone native macOS app: independent from the workbench, each keeping its own copy of the shared Palette / Markdown / utility classes and evolving separately. No embedded HTTP server — there's no remote-display need; every call happens in-process.","ローカルモデルチャットはワークベンチの 1 ページではなく、独立した macOS ネイティブアプリ：ワークベンチと相互依存せず、共通の Palette / Markdown / ツールクラスはそれぞれ複製を持ち、別々に進化する。HTTP サービスは内蔵しない——遠隔表示の需要はなく、すべての呼び出しはプロセス内で完結。"],"界面层":["UI layer","画面層"],"SwiftUI 视图":["SwiftUI views","SwiftUI ビュー"],"会话侧栏 · 对话页 · 模型中心（本地 / 云端标签页）":["Chat sidebar · chat view · Model Center (local / cloud tabs)","会話サイドバー · チャット画面 · モデルセンター（ローカル / クラウドタブ）"],"状态层":["State layer","状態層"],"@Observable @MainActor：会话、模型、云端、Agent 状态":["@Observable @MainActor: conversation, model, cloud, and Agent state","@Observable @MainActor：会話、モデル、クラウド、Agent 状態"],"服务层":["Service layer","サービス層"],"流式对话 · SSE 与 function calling · 12 个本机工具":["Streaming chat · SSE and function calling · 12 local tools","ストリーミングチャット · SSE と function calling · 12 個の本機ツール"],"本机":["Local","本機"],"Ollama · 钥匙串 · 文件系统":["Ollama · Keychain · file system","Ollama · キーチェーン · ファイルシステム"],"127.0.0.1:11434 · 邮件脚本 · ke-* 技能":["127.0.0.1:11434 · mail scripts · ke-* skills","127.0.0.1:11434 · メールスクリプト · ke-* スキル"],"数据落盘":["Data on disk","データ保存"],"流式协议":["Streaming protocol","ストリーミングプロトコル"],"本地 /api/chat 逐行 NDJSON；云端 stream: true 的 SSE":["Local /api/chat line-by-line NDJSON; cloud stream: true SSE","ローカルは /api/chat の行単位 NDJSON、クラウドは stream: true の SSE"],"路径白名单":["Path whitelist","パスホワイトリスト"],"~ / /Volumes / /tmp · 软链逐段解析 · 危险目录拦截":["~ / /Volumes / /tmp · symlinks resolved per segment · dangerous dirs blocked","~ / /Volumes / /tmp · シンボリックリンクは段ごとに解決 · 危険ディレクトリは遮断"],"原生，全栈 Swift":["Native, full-stack Swift","ネイティブ、フルスタック Swift"],"SwiftUI + Swift 6（macOS 14+），35 个源文件、10,906 行手写 Swift；零第三方 Swift 依赖，不引 Electron、不用 Python。Ollama 流式、SSE 解析、工具调用与钥匙串读写都是自己接的。":["SwiftUI + Swift 6 (macOS 14+), 35 source files, 10,906 lines of hand-written Swift; zero third-party Swift dependencies, no Electron, no Python. Ollama streaming, SSE parsing, tool calling, and Keychain access are all wired by hand.","SwiftUI + Swift 6（macOS 14+）、35 個のソースファイル、10,906 行の手書き Swift。サードパーティ Swift 依存ゼロ、Electron なし、Python なし。Ollama ストリーミング、SSE 解析、ツール呼び出し、キーチェーン読み書きはすべて自前で接続。"],"质量门，一条命令":["Quality gate, one command","品質ゲートは 1 コマンド"],"Agent 的安全边界":["Agent safety boundaries","Agent の安全境界"],"密钥不进配置文件":["Keys never in config files","鍵は設定ファイルに入れない"],"云端 API Key 只存系统钥匙串（service com.kelianwei.ke-local-chat.cloud，account = 服务商 UUID）；cloud-providers.json 只留名称、Base URL 与模型列表；SSE 解析、请求体、Agent 协议全部拆成可单测的纯函数。":["Cloud API keys live only in the system Keychain (service com.kelianwei.ke-local-chat.cloud, account = provider UUID); cloud-providers.json keeps only name, Base URL, and model list; SSE parsing, request bodies, and the Agent protocol are all split into unit-testable pure functions.","クラウド API Key はシステムキーチェーンのみ（service com.kelianwei.ke-local-chat.cloud、account = プロバイダー UUID）。cloud-providers.json は名前、Base URL、モデル一覧だけ。SSE 解析、リクエストボディ、Agent プロトコルはすべて単体テスト可能な純関数へ分離。"],"流式协议自己接":["Streaming protocol wired by hand","ストリーミングプロトコルは自前"],"可重建，可迁移":["Rebuildable, portable","再構築可能、移行可能"],"重建.command 或 build.sh 一条命令：编译 → 安装到 /Applications/本地模型对话.app；本机自签名证书 KeMac Local Signing，重编译不掉授权；数据集中在 ~/Library/Application Support/KeLocalChat，构建缓存单独放在 swift-build，不进 iCloud。":["重建.command or build.sh in one command: compile → install to /Applications/本地模型对话.app; local self-signed certificate KeMac Local Signing keeps permissions across rebuilds; data lives in ~/Library/Application Support/KeLocalChat, build cache stays in swift-build, outside iCloud.","重建.command または build.sh の 1 コマンド：コンパイル → /Applications/本地模型对话.app へインストール。本機の自己署名証明書 KeMac Local Signing で再ビルドしても権限が落ちない。データは ~/Library/Application Support/KeLocalChat に集約、ビルドキャッシュは swift-build に別置きし iCloud に入れない。"],"13,396 行 Swift（源码 10,906 + 测试 2,490）· 95 个 @Test · 0 个第三方依赖 · Bundle ID com.kelianwei.ke-local-chat":["13,396 lines of Swift (10,906 source + 2,490 test) · 95 @Test · 0 third-party dependencies · Bundle ID com.kelianwei.ke-local-chat","Swift 13,396 行（ソース 10,906 + テスト 2,490）· 95 個の @Test · サードパーティ依存 0 · Bundle ID com.kelianwei.ke-local-chat"],"05 · 规格":["05 · Specs","05 · 仕様"],"一个窗口，两个标签页，一张表看完。":["One window, two tabs — the whole thing in one table.","1 ウィンドウ、2 タブ、1 表で全部見える。"],"快捷键统一走 ⌘；主页面只有「本地对话」与「模型中心」，其余开关都收在顶栏与菜单里。窗口最小 760×560，默认 1220×840。":["Shortcuts uniformly use ⌘; the main window has only “Local Chat” and “Model Center” — other switches live in the top bar and menus. Minimum window 760×560, default 1220×840.","ショートカットは ⌘ に統一。メイン画面は「ローカルチャット」と「モデルセンター」だけ、他のスイッチはトップバーとメニューに収まる。最小ウィンドウ 760×560、既定 1220×840。"],"入口 / 模块":["Entry / Module","入口 / モジュール"],"快捷键":["Shortcut","ショートカット"],"它做什么":["What it does","できること"],"左侧多会话侧栏（宽 236，新建 / 切换 / 删除）+ 聊天面板：气泡、Markdown 与代码高亮、思考过程折叠、工具步骤卡片、确认卡片、附件与输入框。":["Left multi-chat sidebar (236 wide; new / switch / delete) + chat panel: bubbles, Markdown and code highlighting, collapsible thinking, tool step cards, confirmation cards, attachments, and input box.","左のマルチ会話サイドバー（幅 236、新規 / 切替 / 削除）+ チャットパネル：バブル、Markdown とコードハイライト、思考プロセス折り畳み、ツールステップカード、確認カード、添付、入力欄。"],"本地模型":["Local models","ローカルモデル"],"Ollama 服务卡（状态 / 版本 / 端口 / 重启 / 停止 / 刷新）、已加载到内存、模型库（加载 / 卸载、上下文 / 引擎 / 大小 / 更新时间、用于对话）与 30 项服务配置。":["Ollama service card (status / version / port / restart / stop / refresh), loaded in memory, model library (load / unload, context / engine / size / update time, use for chat), and 30 service settings.","Ollama サービステータスカード（状態 / バージョン / ポート / 再起動 / 停止 / 更新）、メモリにロード済み、モデルライブラリ（ロード / アンロード、コンテキスト / エンジン / サイズ / 更新日時、チャットに使用）、30 項のサービス設定。"],"云端模型":["Cloud models","クラウドモデル"],"9 个服务商预设与自定义、服务商编辑（名称 / Base URL / API Key / 模型列表 / 视觉 / 拉取模型）、测试与用于对话。":["9 provider presets plus custom, provider editor (name / Base URL / API key / model list / vision / fetch models), test, and use for chat.","9 プロバイダープリセット + カスタム、プロバイダー編集（名前 / Base URL / API Key / モデルリスト / ビジョン / モデル取得）、テスト、チャットに使用。"],"新对话":["New chat","新規チャット"],"新建会话；空对话在切换或新建时自动清理。":["Create a new conversation; empty chats are auto-cleaned when switching or creating.","新規会話。空の会話は切替や新規作成時に自動整理。"],"刷新模型列表":["Refresh model list","モデル一覧を更新"],"重新读取 Ollama 状态与模型库。":["Re-read Ollama status and model library.","Ollama の状態とモデルライブラリを再取得。"],"进入 / 退出全屏":["Enter / exit full screen","フルスクリーンへ / から戻る"],"主窗口切换全屏。":["Toggle full screen for the main window.","メインウィンドウのフルスクリーン切替。"],"打开说明":["Open manual","説明を開く"],"打开 Application Support 里的 README 说明文档。":["Open the README in Application Support.","Application Support の README 文書を開く。"],"顶栏开关":["Top-bar switches","トップバースイッチ"],"Agent 开关、技能菜单、逐项确认 / 全部授权、思考、模型入口（点开进模型中心）。":["Agent toggle, skill menu, confirm-each / allow-all, thinking, model entry (opens Model Center).","Agent スイッチ、スキルメニュー、項目ごとに確認 / すべて許可、思考、モデル入口（開くとモデルセンター）。"],"文件上传":["File upload","ファイルアップロード"],"回形针选文件：文本 / 代码、PDF、Word / RTF / ODT、图片；限额文本 8 MB、文档 16 MB、图片 20 MB、PDF 40 MB。":["Paperclip file picker: text / code, PDF, Word / RTF / ODT, images; limits 8 MB text, 16 MB docs, 20 MB images, 40 MB PDF.","クリップでファイル選択：テキスト / コード、PDF、Word / RTF / ODT、画像。制限はテキスト 8 MB、文書 16 MB、画像 20 MB、PDF 40 MB。"],"12 个":["12","12 個"],"Agent 工具：文件 4、邮件 5、技能 3":["Agent tools: 4 file, 5 mail, 3 skill","Agent ツール：ファイル 4、メール 5、スキル 3"],"4 类":["4 types","4 種"],"需确认动作：write_file、mail_send、mail_reply、run_skill":["Actions needing confirmation: write_file, mail_send, mail_reply, run_skill","確認が必要な操作：write_file、mail_send、mail_reply、run_skill"],"5 轮":["5 rounds","5 ラウンド"],"单次任务的工具调用上限，到顶提示「继续」":["Tool-call limit per task; at the cap it suggests “Continue”","1 タスクあたりのツール呼び出し上限。到達で「続けて」を案内"],"9 家":["9","9 社"],"云端服务商预设，统一 OpenAI 兼容接口":["Cloud provider presets, all OpenAI-compatible","クラウドプロバイダープリセット、すべて OpenAI 互換"],"30 项":["30 items","30 項"],"OLLAMA_* 环境变量，四组分类、保存即重启生效":["OLLAMA_* environment variables, four groups, effective after save & restart","OLLAMA_* 環境変数、4 グループ、保存で再起動・反映"],"附件支持：文本 / 代码、PDF、Word / RTF / ODT、图片":["Attachment support: text / code, PDF, Word / RTF / ODT, images","添付対応：テキスト / コード、PDF、Word / RTF / ODT、画像"],"6000 字":["6,000 chars","6,000 字"],"单个文本附件截断上限，历史附件预算 12000 字符":["Truncation limit per text attachment; 12,000-char history budget","テキスト添付 1 件の打ち切り上限、履歴添付は 12,000 字予算"],"95 项":["95","95 件"],"Swift Testing 用例，5 个测试文件、2,490 行":["Swift Testing cases, 5 test files, 2,490 lines","Swift Testing ケース、5 テストファイル・2,490 行"],"35 个":["35","35 個"],"源文件、10,906 行手写 Swift":["Source files, 10,906 lines of hand-written Swift","ソースファイル、10,906 行の手書き Swift"],"0 个":["0","0 個"],"第三方 Swift 依赖":["Third-party Swift dependencies","サードパーティ Swift 依存"],"本页所有界面截图均来自本机运行中的本地模型对话 v1.0，未做视觉合成或重绘。界面里的数字是截图当时的真实状态——它们会随使用继续变化。":["All UI screenshots on this page come from Local Model Chat v1.0 running on this Mac — no visual compositing or redrawing. The numbers in the UI were the real state at capture time and will keep changing with use.","本ページのスクリーンショットはすべて本機で動作中のローカルモデルチャット v1.0 によるもので、視覚的な合成や描き直しはしていない。画面内の数字は撮影時点の実際の状態で、使用に伴って変化する。"],"模型在本地跑，工具在手边。由柯联威独立设计、开发与持续迭代。":["Models run locally, tools close at hand. Independently designed, built, and continually iterated by Lianwei Ke.","モデルはローカルで動き、ツールは手元に。柯聯威が独自に設計・開発・継続改善。"],"回到顶部 ↑":["Back to top ↑","トップへ戻る ↑"],"Agent 模式":["Agent mode","Agent モード"],"Ke Mac 工作台":["Ke Mac Workbench","Ke Mac ワークベンチ"]},"rich":[["macOS 原生 · SwiftUI · Swift 6 · Ollama / OpenAI 兼容 · v1.0","<i><\/i>Native macOS · SwiftUI · Swift 6 · Ollama / OpenAI-compatible · v1.0","<i><\/i>macOS ネイティブ · SwiftUI · Swift 6 · Ollama / OpenAI 互換 · v1.0"],["模型在本地跑，工具在你手边。","Models run locally,<br><em>tools close at hand.<\/em>","モデルはローカルで動き、<br><em>ツールはあなたの手元に。<\/em>"],["本地对话 · 流式回复、Markdown 与代码高亮、token 统计；顶栏一行看全 Ollama 状态、Agent、技能、授权、思考与当前模型","<b>Local Chat<\/b> · streaming replies, Markdown and code highlighting, token stats; one top-bar line shows Ollama status, Agent, skills, authorization, thinking, and the current model","<b>ローカルチャット<\/b> · ストリーミング返信、Markdown とコードハイライト、トークン統計。トップバー 1 行で Ollama 状態、Agent、スキル、許可、思考、現在モデルが全部わかる"],["数据来自本机源码统计（2026-12）：35 个源文件 / 10,906 行 Swift · 5 个测试文件 / 95 个 @Test · 12 个 Agent 工具 · 9 个服务商预设 · 30 项 OLLAMA_* 配置","Data from local source stats (2026-12): <code>35 source files / 10,906 lines of Swift<\/code> · <code>5 test files / 95 @Test<\/code> · <code>12 Agent tools<\/code> · <code>9 provider presets<\/code> · <code>30 OLLAMA_* settings<\/code>","データは本機ソース統計より（2026-12）：<code>35 ソースファイル / 10,906 行 Swift<\/code> · <code>5 テストファイル / 95 @Test<\/code> · <code>12 Agent ツール<\/code> · <code>9 プロバイダープリセット<\/code> · <code>30 項 OLLAMA_* 設定<\/code>"],["左侧会话列表按更新时间倒序；首条用户消息前 20 字自动成为标题；⌘N 新建、悬停垃圾桶或右键删除。流式回复期间禁止切换，避免串话；关掉 App 再打开，恢复最近更新的那一条。历史落在 conversations.json，只存有消息的对话。","The left chat list sorts by update time descending; the first 20 chars of the first user message become the title automatically; ⌘N creates a new chat, hover trash or right-click to delete. Switching is disabled during streaming replies to avoid crossed conversations; close and reopen the app and it restores the most recently updated one. History lands in <code>conversations.json<\/code>, storing only chats that have messages.","左の会話一覧は更新日時の降順。最初のユーザーメッセージの先頭 20 字が自動でタイトルに。⌘N で新規、ホバーのゴミ箱か右クリックで削除。ストリーミング返信中は切替を禁止し、会話の混線を防ぐ。アプリを閉じて開き直すと最近更新した 1 件を復元。履歴は <code>conversations.json<\/code> に保存し、メッセージのある会話だけを残す。"],["本地走 POST /api/chat 逐行 NDJSON，云端走 stream: true 的 SSE，随时可以按停止。支持思考的本地模型多一个「思考」开关：推理过程单独折叠在「思考过程」里，不抢正文；每轮结束标出「输出 N tokens · X 秒」。","Local uses <code>POST /api/chat<\/code> line-by-line NDJSON; cloud uses <code>stream: true<\/code> SSE; stop anytime. Local models that support thinking get an extra “Thinking” switch: the reasoning stays folded under “Thinking process” instead of crowding the answer; each turn ends with “Output N tokens · X sec.”","ローカルは <code>POST /api/chat<\/code> の行単位 NDJSON、クラウドは <code>stream: true<\/code> の SSE、いつでも停止可能。思考対応のローカルモデルには「思考」スイッチが増え、推論過程は「思考プロセス」に折り畳まれ本文を邪魔しない。各ターンの終わりに「出力 N tokens · X 秒」を表示。"],["01逐项确认","<i>01<\/i>Confirm each step","<i>01<\/i>項目ごとに確認"],["0212 个工具","<i>02<\/i>12 tools","<i>02<\/i>12 ツール"],["文件 4 个：list_dir、read_file（行号分页，≤1 MB 文本）、search_files、write_file。","<b>Files (4):<\/b> <code>list_dir<\/code>, <code>read_file<\/code> (line-numbered paging, ≤1 MB text), <code>search_files<\/code>, <code>write_file<\/code>.","<b>ファイル 4 個：<\/b><code>list_dir<\/code>、<code>read_file<\/code>（行番号ページング、≤1 MB テキスト）、<code>search_files<\/code>、<code>write_file<\/code>。"],["邮件 5 个：mail_list、mail_read、mail_search、mail_send、mail_reply——复用 ke-macos-mail 的读取与发送脚本。","<b>Mail (5):<\/b> <code>mail_list<\/code>, <code>mail_read<\/code>, <code>mail_search<\/code>, <code>mail_send<\/code>, <code>mail_reply<\/code> — reusing ke-macos-mail's read and send scripts.","<b>メール 5 個：<\/b><code>mail_list<\/code>、<code>mail_read<\/code>、<code>mail_search<\/code>、<code>mail_send<\/code>、<code>mail_reply<\/code>——ke-macos-mail の読み取り・送信スクリプトを再利用。"],["技能 3 个：list_skills、read_skill、run_skill——从 ~/.agents/skills、~/Doubao/skills 发现本机 ke-* 技能，在技能目录内 /bin/zsh -lc 执行，120 秒超时。","<b>Skills (3):<\/b> <code>list_skills<\/code>, <code>read_skill<\/code>, <code>run_skill<\/code> — discover local ke-* skills from <code>~/.agents/skills<\/code> and <code>~/Doubao/skills<\/code>, execute inside the skill directory with <code>/bin/zsh -lc<\/code>, 120-second timeout.","<b>スキル 3 個：<\/b><code>list_skills<\/code>、<code>read_skill<\/code>、<code>run_skill<\/code>——<code>~/.agents/skills<\/code>、<code>~/Doubao/skills<\/code> から本機の ke-* スキルを発見し、スキルディレクトリ内で <code>/bin/zsh -lc<\/code> 実行、120 秒タイムアウト。"],["agentResolvePath 只放行 ~、/Volumes、/tmp，逐段 lstat + readlink 解析软链接后再判断。~/.ssh、~/.gnupg、~/.aws、~/.kube，以及钥匙串、邮件、信息、Cookie、Safari 与 KeMacWorkbench / KeLocalChat / Doubao / Chrome 的数据目录一律拦截。","agentResolvePath only allows <code>~<\/code>, <code>/Volumes<\/code>, and <code>/tmp<\/code>, resolving symlinks segment by segment with <code>lstat<\/code> + <code>readlink<\/code> before judging. <code>~/.ssh<\/code>, <code>~/.gnupg<\/code>, <code>~/.aws<\/code>, <code>~/.kube<\/code>, plus Keychain, Mail, Messages, Cookie, Safari, and KeMacWorkbench / KeLocalChat / Doubao / Chrome data directories are all blocked.","agentResolvePath は <code>~<\/code>、<code>/Volumes<\/code>、<code>/tmp<\/code> だけを許可し、段ごとに <code>lstat<\/code> + <code>readlink<\/code> でシンボリックリンクを解決してから判定。<code>~/.ssh<\/code>、<code>~/.gnupg<\/code>、<code>~/.aws<\/code>、<code>~/.kube<\/code>、さらにキーチェーン、メール、メッセージ、Cookie、Safari、KeMacWorkbench / KeLocalChat / Doubao / Chrome のデータディレクトリを一律遮断。"],["本地用 Ollama tool calling，云端用 OpenAI 兼容 function calling；工具始终在本机执行，写文件、发邮件的确认规则不变。云端模型同样支持视觉（data:image base64 parts），推理模型的 reasoning_content 直接进思考区。","Local uses Ollama tool calling, cloud uses OpenAI-compatible function calling; tools always execute locally, and the confirmation rules for writing files and sending mail stay the same. Cloud models also support vision (<code>data:image<\/code> base64 parts); reasoning models' reasoning_content goes straight into the thinking area.","ローカルは Ollama tool calling、クラウドは OpenAI 互換 function calling。ツールは常に本機で実行し、ファイル書き込み・メール送信の確認ルールは変わらない。クラウドモデルもビジョン対応（<code>data:image<\/code> base64 parts）、推論モデルの reasoning_content はそのまま思考エリアへ。"],["01本地模型","<i>01<\/i>Local models","<i>01<\/i>ローカルモデル"],["模型卡可一键复制模型名；顶部接口地址 127.0.0.1:11434 一键复制。","Model cards copy the model name in one click; the top endpoint <code>127.0.0.1:11434<\/code> copies in one click.","モデルカードはモデル名をワンクリックコピー。上部の接続先 <code>127.0.0.1:11434<\/code> もワンクリックコピー。"],["DeepSeek、通义千问、Kimi、智谱 GLM、硅基流动、豆包火山方舟、OpenAI、OpenRouter，加一个自定义（OpenAI 兼容）；统一走 POST {baseURL}/chat/completions，模型列表可手填、勾「视觉」，或一键从服务商拉取 GET /models。","DeepSeek, Qwen, Kimi, Zhipu GLM, SiliconFlow, Doubao (Volcano Ark), OpenAI, OpenRouter, plus one custom (OpenAI-compatible); all use <code>POST {baseURL}/chat/completions<\/code>; the model list can be typed in, marked “Vision,” or pulled from the provider via <code>GET /models<\/code>.","DeepSeek、通義千問、Kimi、智譜 GLM、シリコンフロー、豆包火山方舟、OpenAI、OpenRouter、さらにカスタム 1 つ（OpenAI 互換）。すべて <code>POST {baseURL}/chat/completions<\/code> を通る。モデル一覧は手入力、「ビジョン」にチェック、またはプロバイダーから <code>GET /models<\/code> で一括取得。"],["02云端模型","<i>02<\/i>Cloud models","<i>02<\/i>クラウドモデル"],["API Key 加密存进系统钥匙串（service com.kelianwei.ke-local-chat.cloud，account = 服务商 UUID）；cloud-providers.json 只存名称、Base URL 与模型列表。","API keys are encrypted into the system Keychain (service <code>com.kelianwei.ke-local-chat.cloud<\/code>, account = provider UUID); <code>cloud-providers.json<\/code> stores only name, Base URL, and model list.","API Key は暗号化してシステムキーチェーンへ（service <code>com.kelianwei.ke-local-chat.cloud<\/code>、account = プロバイダー UUID）。<code>cloud-providers.json<\/code> は名前、Base URL、モデル一覧だけを保存。"],["一条硬约定：不内嵌 HTTP 服务，对话、模型与工具调用全部在进程内完成；配置文件不存 API Key，只存名称、地址与模型列表。","<b>One hard rule:<\/b> no embedded HTTP server — chat, models, and tool calls all happen in-process; config files never store API keys, only name, address, and model list.","<b>ひとつの硬い約束：<\/b>HTTP サービスは内蔵せず、チャット、モデル、ツール呼び出しはすべてプロセス内で完結。設定ファイルに API Key は保存せず、名前、アドレス、モデル一覧だけ。"],["check.sh = Swift 6 严格并发编译 + 全部单测：5 个测试文件、2,490 行、95 个 Swift Testing 用例，覆盖会话标题与切换、Agent 协议与确认、Ollama 快照与云端 SSE 解析等核心逻辑。","<code>check.sh<\/code> = Swift 6 strict concurrency build + all unit tests: 5 test files, 2,490 lines, 95 Swift Testing cases covering chat titles and switching, Agent protocol and confirmation, Ollama snapshots, and cloud SSE parsing.","<code>check.sh<\/code> = Swift 6 厳格並行コンパイル + 全単体テスト：5 テストファイル、2,490 行、95 個の Swift Testing ケース。会話タイトルと切替、Agent プロトコルと確認、Ollama スナップショット、クラウド SSE 解析などのコアロジックをカバー。"],["路径白名单只放行 ~、/Volumes、/tmp，逐段 lstat + readlink 解析软链接；拦截 ~/.ssh、~/.gnupg、~/.aws、~/.kube、钥匙串、邮件、信息、Cookie、Safari 与其它 AI 工具的数据目录。","The path whitelist allows only <code>~<\/code>, <code>/Volumes<\/code>, <code>/tmp<\/code>, resolving symlinks per segment with lstat + readlink; blocks ~/.ssh, ~/.gnupg, ~/.aws, ~/.kube, Keychain, Mail, Messages, Cookie, Safari, and other AI tools' data directories.","パスホワイトリストは <code>~<\/code>、<code>/Volumes<\/code>、<code>/tmp<\/code> のみ許可、段ごとに lstat + readlink でシンボリックリンクを解決。~/.ssh、~/.gnupg、~/.aws、~/.kube、キーチェーン、メール、メッセージ、Cookie、Safari、他の AI ツールのデータディレクトリを遮断。"],["本地 POST /api/chat 逐行 NDJSON，云端 stream: true 的 SSE 解析 content / reasoning_content / reasoning / usage / error；随时可停止，结束后给出「输出 N tokens · X 秒」。","Local <code>POST /api/chat<\/code> line-by-line NDJSON; cloud <code>stream: true<\/code> SSE parses content / reasoning_content / reasoning / usage / error; stop anytime, and after finishing it shows “Output N tokens · X sec.”","ローカル <code>POST /api/chat<\/code> は行単位 NDJSON、クラウド <code>stream: true<\/code> の SSE は content / reasoning_content / reasoning / usage / error を解析。いつでも停止でき、終了後に「出力 N tokens · X 秒」を表示。"],["SwiftUI · Swift 6 · Ollama · OpenAI 兼容 · SSE · Keychain · macOS 14+ © 2026 柯联威 · 页面截图来自本机真实运行的本地模型对话 v1.0","    SwiftUI · Swift 6 · Ollama · OpenAI-compatible · SSE · Keychain · macOS 14+<br>\n    <b>© 2026 Lianwei Ke<\/b> · Screenshots from the real Local Model Chat v1.0 running on this Mac","    SwiftUI · Swift 6 · Ollama · OpenAI 互換 · SSE · Keychain · macOS 14+<br>\n    <b>© 2026 柯聯威<\/b> · スクリーンショットは本機で実際に動作中のローカルモデルチャット v1.0 より"]],"attrs":{"回到顶部":["Back to top","トップへ戻る"],"本地模型对话图标":["Local Model Chat icon","ローカルモデルチャットのアイコン"],"打开导航菜单":["Open navigation menu","ナビゲーションメニューを開く"],"页面导航":["Page navigation","ページナビゲーション"],"本地模型对话应用图标":["Local Model Chat app icon","ローカルモデルチャットのアプリアイコン"],"本地对话 · 顶部一行看全状态与开关，回复带代码高亮与 token 统计":["Local Chat · one top line shows all status and switches; replies with code highlighting and token stats","ローカルチャット · トップバー 1 行で状態とスイッチを全部表示、返信にはコードハイライトとトークン統計"],"放大查看本地对话截图":["Enlarge Local Chat screenshot","ローカルチャットのスクリーンショットを拡大表示"],"本地模型对话主界面：左侧新对话与历史会话侧栏，顶部横向排列 Ollama 运行中、Agent、ke-macos-mail 技能、全部授权、思考、mimo-v2.6:9b 模型入口；对话区是一问一答，回答含 bash 代码块与列表，底部显示 188 tokens · 7.8 tok/s":["Local Model Chat main UI: left sidebar with new chat and history; top bar shows Ollama running, Agent, ke-macos-mail skill, Allow all, Thinking, and the mimo-v2.6:9b model entry; chat area has a question and answer with a bash code block and list, bottom shows 188 tokens · 7.8 tok/s","ローカルモデルチャットのメイン画面：左に新規チャットと履歴サイドバー、トップバーに Ollama 稼働中、Agent、ke-macos-mail スキル、すべて許可、思考、mimo-v2.6:9b モデル入口。チャット領域は一問一答で、回答に bash コードブロックとリスト、下部に 188 tokens · 7.8 tok/s"],"附件对话 · 选中的文件以芯片附在消息上，模型读完直接总结；侧栏保留多会话历史":["Attachment chat · selected file appears as a chip on the message, the model reads and summarizes; sidebar keeps multiple chats","添付チャット · 選んだファイルがチップとしてメッセージに付き、モデルが読んでそのまま要約。サイドバーは複数会話の履歴を保持"],"放大查看附件对话截图":["Enlarge attachment chat screenshot","添付チャットのスクリーンショットを拡大表示"],"本地模型对话的附件对话：用户消息带「周报-1218.md 文本 · 70 B」附件芯片，模型回复三条总结，底部显示 73 tokens · 8.4 tok/s；左侧侧栏有三条历史会话":["Local Model Chat attachment chat: user message has a “周报-1218.md 文本 · 70 B” attachment chip; the model replies with three summary points; bottom shows 73 tokens · 8.4 tok/s; the left sidebar has three history chats","ローカルモデルチャットの添付チャット：ユーザーメッセージに「周报-1218.md テキスト · 70 B」の添付チップ、モデルは 3 点で要約し、下部に 73 tokens · 8.4 tok/s。左サイドバーに 3 件の履歴"],"逐项确认 · 写入文件前弹出确认卡片：路径、方式、字符数与内容预览":["Confirm each step · confirmation card appears before writing a file: path, mode, char count, and content preview","項目ごとに確認 · ファイル書き込み前に確認カード：パス、方式、文字数、内容プレビュー"],"放大查看确认卡片截图":["Enlarge confirmation card screenshot","確認カードのスクリーンショットを拡大表示"],"Agent 对话中的确认卡片：查看目录 /tmp/agent-demo 已完成，写入文件 /tmp/agent-demo/清单.txt 等待确认；卡片写明路径、新建文件 32 个字符与写入内容预览，下方有拒绝与允许并继续按钮":["Confirmation card in an Agent chat: listing /tmp/agent-demo is done; writing /tmp/agent-demo/清单.txt awaits confirmation; the card shows path, new file 32 chars, and content preview, with Deny and Allow & Continue buttons below","Agent チャットの確認カード：ディレクトリ確認 /tmp/agent-demo は完了、ファイル書き込み /tmp/agent-demo/清单.txt は確認待ち。カードにパス、新規ファイル 32 文字、書き込み内容のプレビュー、下に拒否と許可して続行ボタン"],"Agent 执行完成 · 查看目录、写入文件两步都为绿色完成态，末尾给出结果摘要":["Agent execution complete · list directory and write file both show green done, ending with a result summary","Agent 実行完了 · ディレクトリ確認、ファイル書き込みの 2 ステップとも緑の完了状態、末尾に結果要約"],"放大查看 Agent 完成态截图":["Enlarge Agent-complete screenshot","Agent 完了状態のスクリーンショットを拡大表示"],"Agent 对话完成态：查看目录 /tmp/agent-demo 与写入文件 /tmp/agent-demo/清单.txt 两张步骤卡片均显示完成，模型回复列出三个文件并已写入清单，底部 51 tokens · 7.1 tok/s":["Agent chat complete: both step cards, list /tmp/agent-demo and write /tmp/agent-demo/清单.txt, show done; the model replies listing three files and that the manifest was written; bottom 51 tokens · 7.1 tok/s","Agent チャット完了状態：ディレクトリ確認 /tmp/agent-demo とファイル書き込み /tmp/agent-demo/清单.txt の 2 枚のステップカードが完了表示。モデルは 3 ファイルを列挙し、リストを書き込んだと返答。下部 51 tokens · 7.1 tok/s"],"本地模型 · 服务状态、已加载到内存、模型库与能力标签；3 个模型共 15.6 GB":["Local models · service status, loaded in memory, model library, and capability tags; 3 models totaling 15.6 GB","ローカルモデル · サービス状態、メモリにロード済み、モデルライブラリ、能力タグ。3 モデル合計 15.6 GB"],"放大查看本地模型页截图":["Enlarge local models page screenshot","ローカルモデルページのスクリーンショットを拡大表示"],"本地模型页面：顶部卡显示本地模型 v0.40.25 运行中、3 个模型、15.6 GB 模型占用、1 个已加载、端口 11434；已加载到内存为 mimo-v2.6:9b；模型库列出 mimo-v2.6:9b、qwen3.5:9b、qwen3.5:4b，带工具 / 思考 / 补全 / 视觉能力标签与最大上下文、引擎、大小、更新时间":["Local models page: top card shows Local Model v0.40.25 running, 3 models, 15.6 GB model storage, 1 loaded, port 11434; loaded in memory is mimo-v2.6:9b; the model library lists mimo-v2.6:9b, qwen3.5:9b, qwen3.5:4b with tools / thinking / completion / vision tags, max context, engine, size, and update time","ローカルモデルページ：上部カードにローカルモデル v0.40.25 稼働中、3 モデル、15.6 GB モデル使用量、1 ロード済み、ポート 11434。ロード済みは mimo-v2.6:9b。モデルライブラリに mimo-v2.6:9b、qwen3.5:9b、qwen3.5:4b、ツール / 思考 / 補完 / ビジョン能力タグ、最大コンテキスト、エンジン、サイズ、更新日時"],"服务配置 · Ollama 全部 30 个环境变量按四组排开，保存后写入 LaunchAgent 并重启生效":["Service config · all 30 Ollama environment variables in four groups; saved to LaunchAgent and restarted to take effect","サービス設定 · Ollama の全 30 環境変数を 4 グループで表示、保存で LaunchAgent へ書き込み再起動して反映"],"放大查看 Ollama 配置截图":["Enlarge Ollama config screenshot","Ollama 設定のスクリーンショットを拡大表示"],"本地模型页面下半部分：三个模型卡片（含工具、思考、补全、视觉标签与加载到内存 / 用于对话按钮）与「服务配置」区，标注 Ollama 全部 30 个环境变量，第一组为网络与访问（监听地址 OLLAMA_HOST、允许的跨域来源 OLLAMA_ORIGINS）":["Lower part of the local models page: three model cards (with tools, thinking, completion, vision tags and Load to memory / Use for chat buttons) and the “Service config” section, noting all 30 Ollama environment variables; the first group is network & access (listen address OLLAMA_HOST, allowed CORS origins OLLAMA_ORIGINS)","ローカルモデルページ下半分：3 枚のモデルカード（ツール、思考、補完、ビジョンタグ、メモリへロード / チャットに使用ボタン付き）と「サービス設定」区。Ollama の全 30 環境変数を表示、最初のグループはネットワークとアクセス（待受アドレス OLLAMA_HOST、許可オリジン OLLAMA_ORIGINS）"],"云端模型 · 9 个服务商预设：DeepSeek、通义千问、Kimi、智谱 GLM、硅基流动、豆包、OpenAI、OpenRouter、自定义":["Cloud models · 9 provider presets: DeepSeek, Qwen, Kimi, Zhipu GLM, SiliconFlow, Doubao, OpenAI, OpenRouter, Custom","クラウドモデル · 9 プロバイダープリセット：DeepSeek、通義千問、Kimi、智譜 GLM、シリコンフロー、豆包、OpenAI、OpenRouter、カスタム"],"放大查看云端模型页截图":["Enlarge cloud models page screenshot","クラウドモデルページのスクリーンショットを拡大表示"],"云端模型页面：顶部卡显示 0 家服务商、0 个云端模型、当前对话为本地，标注 OpenAI 兼容接口与「API Key 存在系统钥匙串，不写进配置文件」；下方九张预设卡片：DeepSeek 深度求索、通义千问（阿里云百炼）、Kimi（月之暗面）、智谱 GLM、硅基流动 SiliconFlow、豆包（火山方舟）、OpenAI、OpenRouter、自定义（OpenAI 兼容）":["Cloud models page: top card shows 0 providers, 0 cloud models, current chat is local, noting OpenAI-compatible interface and “API keys live in the system Keychain, never in config files”; below, nine preset cards: DeepSeek, Qwen (Alibaba Cloud Bailian), Kimi (Moonshot), Zhipu GLM, SiliconFlow, Doubao (Volcano Ark), OpenAI, OpenRouter, Custom (OpenAI-compatible)","クラウドモデルページ：上部カードに 0 プロバイダー、0 クラウドモデル、現在のチャットはローカル、OpenAI 互換 API と「API Key はシステムキーチェーンに保存、設定ファイルには書かない」を表示。下に 9 枚のプリセットカード：DeepSeek、通義千問（阿里雲百煉）、Kimi（月之暗面）、智譜 GLM、シリコンフロー SiliconFlow、豆包（火山方舟）、OpenAI、OpenRouter、カスタム（OpenAI 互換）"],"云端服务商编辑 · 服务商名称、Base URL、API Key、模型列表与「从服务商拉取模型列表」":["Cloud provider editor · provider name, Base URL, API key, model list, and “fetch model list from provider”","クラウドプロバイダー編集 · 名前、Base URL、API Key、モデル一覧、「プロバイダーからモデル一覧を取得」"],"放大查看云端服务商编辑页截图":["Enlarge cloud provider editor screenshot","クラウドプロバイダー編集ページのスクリーンショットを拡大表示"],"云端服务商编辑页：服务商名称 DeepSeek 深度求索、Base URL https://api.deepseek.com/v1、API Key 输入框，模型 2 个（deepseek-chat 与 deepseek-reasoner），带从服务商拉取模型列表、添加模型、视觉勾选与取消 / 保存按钮":["Cloud provider editor page: provider name DeepSeek, Base URL https://api.deepseek.com/v1, API key field, 2 models (deepseek-chat and deepseek-reasoner), with fetch-model-list, add-model, vision checkbox, and Cancel / Save buttons","クラウドプロバイダー編集ページ：名前 DeepSeek、Base URL https://api.deepseek.com/v1、API Key 入力欄、モデル 2 件（deepseek-chat と deepseek-reasoner）、モデル一覧取得、モデル追加、ビジョンチェック、キャンセル / 保存ボタン"],"架构示意":["Architecture diagram","アーキテクチャ図"],"查看大图":["View larger image","拡大表示"],"关闭大图":["Close larger image","拡大表示を閉じる"],"本地模型对话是一个用 SwiftUI 手写的 macOS 原生聊天工具：接上本机 Ollama 模型，也能切到 DeepSeek、通义千问、Kimi 等 9 家云端模型；Agent 模式下用 12 个本机工具查目录、写文件、收发邮件、执行 ke-* 技能，危险操作逐项确认。35 个源文件、10,906 行 Swift、95 项单测、零第三方依赖。":["Local Model Chat is a hand-written SwiftUI native macOS chat client: connects to local Ollama models and can switch to 9 cloud providers like DeepSeek, Qwen, Kimi; in Agent mode it uses 12 local tools to browse directories, write files, send and receive mail, and run ke-* skills, with risky actions confirmed one by one. 35 source files, 10,906 lines of Swift, 95 unit tests, zero third-party dependencies.","ローカルモデルチャットは SwiftUI で手書きした macOS ネイティブチャットツール：本機の Ollama モデルにつなげ、DeepSeek・通義千問・Kimi など 9 社のクラウドモデルへも切替可能。Agent モードでは 12 個の本機ツールでディレクトリ確認、ファイル書き込み、メール送受信、ke-* スキル実行ができ、危険な操作は 1 件ずつ確認する。35 ソースファイル、10,906 行 Swift、95 単体テスト、サードパーティ依存ゼロ。"],"本地模型对话 — 本地与云端模型，一个窗口聊完":["Local Model Chat — local and cloud models in one window","ローカルモデルチャット — ローカルとクラウドのモデルを 1 ウィンドウで"],"本机 Ollama + 9 家云端预设 + 12 个 Agent 工具。SwiftUI + Swift 6，10,906 行手写 Swift，零第三方依赖。":["Local Ollama + 9 cloud presets + 12 Agent tools. SwiftUI + Swift 6, 10,906 lines of hand-written Swift, zero third-party dependencies.","本機 Ollama + 9 クラウドプリセット + 12 Agent ツール。SwiftUI + Swift 6、10,906 行の手書き Swift、サードパーティ依存ゼロ。"],"本地模型对话 — 模型在本地跑，工具在你手边":["Local Model Chat — models run locally, tools close at hand","ローカルモデルチャット — モデルはローカルで動き、ツールは手元に"]}};
+(function(){
+  var css = '.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(0,0,0,.055);flex-shrink:0;line-height:1}' +
+  '.lang-switch button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:rgba(0,0,0,.55);font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}' +
+  '.lang-switch button:hover{color:#1d1d1f}' +
+  '.lang-switch button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.14)}' +
+  '.nav-inner{max-width:1300px}' +
+  '@media(max-width:1340px){.nav-brand .sub{display:none}}' +
+  '.nav-links{gap:16px}' +
+  'html[data-ke-lang="en"] .nav-links{gap:13px}' +
+  '#menubar .lang-switch{background:rgba(128,128,140,.24);text-shadow:none}' +
+  '#menubar .lang-switch button{color:var(--menu-text);opacity:.78}' +
+  '#menubar .lang-switch button.on{background:rgba(128,128,140,.55);color:var(--menu-text);box-shadow:none;opacity:1}' +
+  '@media(max-width:1220px){.nav-links{display:none}.nav-toggle{display:flex}.nav.open .nav-links{display:flex;position:absolute;top:48px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;margin:0;padding:8px 22px 16px;background:#fbfbfd;box-shadow:0 22px 44px -18px rgba(0,0,0,.28);border-bottom:1px solid var(--line)}.nav.open .nav-links a{padding:12px 0;font-size:15px;border-bottom:1px solid var(--line-2)}.nav.open .nav-links a:last-child{border-bottom:0}.nav.open .nav-links a.nav-cta{border:0;border-radius:0;margin-top:4px;color:var(--accent);font-weight:600}}' +
+  '@media(max-width:520px){.nav-inner{gap:8px}.nav-brand .sub{display:none}.lang-switch{padding:2px;gap:0}.lang-switch button{padding:4px 5px;font-size:10.5px}#menubar .battery-wrap{display:none}#menubar .menu-right{gap:8px}#menubar .lang-switch button{padding:4px 5px;font-size:10px}}' +
+  '@media(max-width:400px){#menubar{padding:0 8px}#menubar .menu-right{gap:6px}#menubar .status-icon{display:none}#clock{font-size:10.5px}}';
+  var st=document.createElement('style'); st.id='ke-lang-style'; st.textContent=css; document.head.appendChild(st);
+})();
+(function(){
+  var L = window.__KE_LANG || 'zh';
+  var IDX = L === 'en' ? 0 : 1;
+  var D = window.KE_I18N || {leaf:{}, rich:[], attrs:{}};
+  var DYN = null;
+  if (window.KE_DYN && L !== 'zh') {
+    DYN = Object.create(null);
+    for (var dk in window.KE_DYN) {
+      if (Object.prototype.hasOwnProperty.call(window.KE_DYN, dk) && window.KE_DYN[dk]) DYN[dk] = window.KE_DYN[dk][IDX];
+    }
+  }
+  var leafMap = null, attrMap = null, richMap = null;
+
+  function has(o, k){ return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function nrm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  (function build(){
+    if (L === 'zh') return;
+    leafMap = Object.create(null);
+    for (var k in D.leaf) if (has(D.leaf, k)) leafMap[k] = D.leaf[k][IDX];
+    attrMap = Object.create(null);
+    for (var k2 in D.attrs) if (has(D.attrs, k2)) attrMap[k2] = D.attrs[k2][IDX];
+    richMap = Object.create(null);
+    (D.rich || []).forEach(function(r){ richMap[r[0]] = r[IDX + 1]; });
+  })();
+
+  window.KE_S = function(s){ return (DYN && has(DYN, s)) ? DYN[s] : s; };
+
+  window.KE_time = function(d){
+    var pad = function(n){ return String(n).padStart(2, '0'); };
+    var hh = pad(d.getHours()), mm = pad(d.getMinutes());
+    if (L === 'en') {
+      var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+      var me = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+      return we + ' ' + me + ' ' + d.getDate() + ' ' + hh + ':' + mm;
+    }
+    if (L === 'ja') {
+      var wj = ['日','月','火','水','木','金','土'][d.getDay()];
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + wj + '）' + hh + ':' + mm;
+    }
+    return null;
+  };
+
+  function appName(name){
+    if (DYN && has(DYN, name)) return DYN[name];
+    if (leafMap && has(leafMap, name)) return leafMap[name];
+    return name;
+  }
+
+  function patTranslate(s){
+    var m;
+    if (L === 'en') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' items');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 of ' + m[1] + ' selected';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'Permanently delete all ' + m[1] + ' items in the Trash?';
+      if (s.indexOf('已复制：') === 0) return 'Copied: ' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return 'Hide ' + appName(s.slice(3));
+      if (s.indexOf('退出 ') === 0) return 'Quit ' + appName(s.slice(3));
+      m = s.match(/^已打开「(.*)」$/); if (m) return 'Opened “' + m[1] + '”';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: app not found "' + m[1] + '". Available: ' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var ze = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  type help for available commands'); return ze !== s ? ze : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return we['日一二三四五六'.indexOf(m[3])] + ' ' + mo[parseInt(m[1], 10) - 1] + ' ' + parseInt(m[2], 10) + ', ' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · Deleted');
+      if (s.indexOf('旧笔记 · ') === 0) return 'Old note · ' + s.slice(6);
+      return null;
+    }
+    if (L === 'ja') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' 項目');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 / ' + m[1] + ' 項目を選択中';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'ゴミ箱内の ' + m[1] + ' 項目を完全に削除しますか？';
+      if (s.indexOf('已复制：') === 0) return 'コピーしました：' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return appName(s.slice(3)) + 'を隠す';
+      if (s.indexOf('退出 ') === 0) return appName(s.slice(3)) + 'を終了';
+      m = s.match(/^已打开「(.*)」$/); if (m) return '「' + m[1] + '」を開きました';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: アプリ「' + m[1] + '」が見つかりません。利用可能：' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var zj = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  help で利用可能なコマンドを表示'); return zj !== s ? zj : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var wj = ['日','月','火','水','木','金','土'];
+        return parseInt(m[1], 10) + '月' + parseInt(m[2], 10) + '日（' + wj['日一二三四五六'.indexOf(m[3])] + '）' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · 削除済み');
+      if (s.indexOf('旧笔记 · ') === 0) return '旧ノート · ' + s.slice(6);
+      return null;
+    }
+    return null;
+  }
+
+  function coreTranslate(raw){
+    if (!raw) return null;
+    if (DYN && has(DYN, raw)) return DYN[raw];
+    var key = raw.replace(/\s+/g, ' ').trim();
+    if (leafMap && has(leafMap, key)) return leafMap[key];
+    if (DYN && has(DYN, key)) return DYN[key];
+    if (DYN) { var p = patTranslate(key); if (p != null) return p; }
+    return null;
+  }
+
+  function translateText(node){
+    if (L === 'zh') return;
+    var v = node.nodeValue;
+    if (!v || !/\S/.test(v)) return;
+    if (DYN && has(DYN, v)) { var full = DYN[v]; if (full != null && full !== v) node.nodeValue = full; return; }
+    var m = v.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m) return;
+    var core = m[2];
+    if (!core) return;
+    var hit = coreTranslate(core);
+    if (hit != null) {
+      var nv = m[1] + String(hit) + m[3];
+      if (nv !== v) node.nodeValue = nv;
+    }
+  }
+
+  var ATTRS = ['alt', 'aria-label', 'title', 'placeholder', 'data-caption'];
+  function translateAttr(el, name){
+    if (L === 'zh' || !el || !el.getAttribute) return;
+    var v = el.getAttribute(name);
+    if (!v || !/\S/.test(v)) return;
+    var key = nrm(v);
+    var t = null;
+    if (attrMap && has(attrMap, key)) t = attrMap[key];
+    if (t == null && DYN) {
+      if (has(DYN, v)) t = DYN[v];
+      else if (has(DYN, key)) t = DYN[key];
+      else t = patTranslate(key);
+    }
+    if (t != null && t !== v) el.setAttribute(name, t);
+  }
+
+  var INLINE = {B:1, STRONG:1, EM:1, I:1, CODE:1, BR:1, SMALL:1, SUP:1, SUB:1, U:1};
+  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1, SVG:1, CANVAS:1, TEXTAREA:1};
+  function skipEl(el){
+    var tag = String(el.tagName || '').toUpperCase();
+    if (SKIP[tag]) return true;
+    if (el.id === 'ke-lang-switch' || el.hasAttribute('data-noi18n')) return true;
+    if (el.closest && el.closest('#ke-lang-switch,[data-noi18n]')) return true;
+    return false;
+  }
+
+  function applyElement(el){
+    if (!el || el.nodeType !== 1 || skipEl(el)) return;
+    if (attrMap || DYN) {
+      for (var i = 0; i < ATTRS.length; i++) translateAttr(el, ATTRS[i]);
+    }
+    var kids = el.children;
+    if (richMap && kids.length) {
+      var allInline = true;
+      for (var j = 0; j < kids.length; j++) { if (!INLINE[kids[j].tagName]) { allInline = false; break; } }
+      if (allInline) {
+        var rk = nrm(el.textContent);
+        if (has(richMap, rk)) { el.innerHTML = richMap[rk]; return; }
+      }
+    }
+    if (leafMap && kids.length) {
+      var onlyBr = true;
+      for (var b = 0; b < kids.length; b++) { if (kids[b].tagName !== 'BR') { onlyBr = false; break; } }
+      if (onlyBr) {
+        var lk = nrm(el.textContent);
+        if (has(leafMap, lk)) { el.textContent = leafMap[lk]; return; }
+      }
+    }
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1) applyElement(n);
+      else if (n.nodeType === 3) translateText(n);
+    }
+  }
+
+  function translateMeta(){
+    var tt = document.title || '';
+    var tk = nrm(tt);
+    if (attrMap && has(attrMap, tk)) document.title = attrMap[tk];
+    var metas = document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]');
+    for (var i = 0; i < metas.length; i++) translateAttr(metas[i], 'content');
+  }
+
+  function setupSwitcher(){
+    if (document.getElementById('ke-lang-switch')) return;
+    var el = document.createElement('div');
+    el.id = 'ke-lang-switch'; el.className = 'lang-switch';
+    el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language');
+    var opts = [['zh', '中', '简体中文'], ['en', 'EN', 'English'], ['ja', '日', '日本語']];
+    opts.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = o[1]; b.setAttribute('data-lang', o[0]); b.title = o[2];
+      if (o[0] === L) b.className = 'on';
+      b.addEventListener('click', function(){ setLang(o[0]); });
+      el.appendChild(b);
+    });
+    var mr = document.querySelector('.menu-right');
+    if (mr) { mr.insertBefore(el, mr.firstChild); el.classList.add('lang-switch-bar'); return; }
+    var nl = document.getElementById('navLinks');
+    if (nl && nl.parentNode) { nl.parentNode.insertBefore(el, nl.nextSibling); return; }
+    if (document.body) document.body.insertBefore(el, document.body.firstChild);
+  }
+
+  function setLang(lang){
+    if (lang === L) return;
+    try { localStorage.setItem('ke-lang', lang); } catch(e){}
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', lang);
+      location.href = u.toString();
+    } catch(e) {
+      location.href = '?lang=' + encodeURIComponent(lang);
+    }
+  }
+
+  var obs = null;
+  function applyNode(n){
+    if (!n) return;
+    if (n.nodeType === 1) applyElement(n);
+    else if (n.nodeType === 3) translateText(n);
+  }
+  function startObserver(){
+    if (L === 'zh' || obs || !window.MutationObserver || !document.documentElement) return;
+    obs = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var a = 0; a < m.addedNodes.length; a++) applyNode(m.addedNodes[a]);
+        } else if (m.type === 'characterData') {
+          translateText(m.target);
+        } else if (m.type === 'attributes') {
+          translateAttr(m.target, m.attributeName);
+        }
+      }
+    });
+    obs.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['alt','title','aria-label','placeholder','data-caption']});
+  }
+
+  function ready(){
+    if (L !== 'zh') {
+      translateMeta();
+      if (document.body) applyElement(document.body);
+    }
+    setupSwitcher();
+    if (window.KE_DYNAMIC) startObserver();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+  else ready();
+})();
+</script>
+<!-- ke-i18n:end -->
 </head>
 <body>
 
