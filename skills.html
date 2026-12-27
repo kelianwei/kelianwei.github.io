@@ -572,8 +572,7 @@ iframe[src^="https://comment.doubao.link/"],
   if (q) { q=String(q).toLowerCase(); if (q!=='zh'&&q!=='en'&&q!=='ja') q=null; }
   var s=null; try{ s=localStorage.getItem('ke-lang'); }catch(e){}
   if (s) { s=String(s).toLowerCase(); if (s!=='zh'&&s!=='en'&&s!=='ja') s=null; }
-  var n=''; try{ n=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase(); }catch(e){}
-  var lang=q||s|| (n.indexOf('zh')===0?'zh':(n.indexOf('ja')===0?'ja':'en'));
+  var lang=q||s||'zh';
   window.__KE_LANG=lang;
   document.documentElement.lang = lang==='zh'?'zh-CN':(lang==='ja'?'ja':'en');
   document.documentElement.setAttribute('data-ke-lang',lang);
