@@ -6,6 +6,15 @@
 
 站内页面：主页 `index.html`、技能图鉴 `skills.html`、本地模型对话 `local-chat.html`、互动简历 `resume/index.html`（简历是完全独立页面：不进导航，三张主体页也不放任何入口/链接，只能直接访问 URL；带 `noindex`）。
 
+## 在线地址
+
+| 页面 | GitHub Pages | 豆包 Link |
+| --- | --- | --- |
+| 工作台首页 | https://kelianwei.github.io/ | https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2 |
+| 技能图鉴 | https://kelianwei.github.io/skills.html | https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc |
+| 本地模型对话 | https://kelianwei.github.io/local-chat.html | https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg |
+| 互动简历 | https://kelianwei.github.io/resume/index.html | https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8 |
+
 ## 页面结构
 
 | 页面 | 内容 |
@@ -41,12 +50,12 @@ python3 -m http.server 8899
 
 脚本会先提交并推送到 GitHub Pages，再把 4 个页面覆盖部署到已有的豆包 Link 应用，并等待发布完成。
 
-| 页面 | 源文件 | 豆包 Link app_id |
-| --- | --- | --- |
-| Ke Mac 工作台首页 | `index.html` | `app_17mm952kne2` |
-| 技能图鉴 | `skills.html` | `app_17mngqksgrc` |
-| 本地模型对话 | `local-chat.html` | `app_17mn5ahr9pg` |
-| 互动简历 | `resume/index.html` | `app_17mma9jx1u8` |
+| 页面 | 源文件 | 豆包 Link 地址 | app_id |
+| --- | --- | --- | --- |
+| Ke Mac 工作台首页 | `index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2 | `app_17mm952kne2` |
+| 技能图鉴 | `skills.html` | https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc | `app_17mngqksgrc` |
+| 本地模型对话 | `local-chat.html` | https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg | `app_17mn5ahr9pg` |
+| 互动简历 | `resume/index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8 | `app_17mma9jx1u8` |
 
 ## 目录
 
