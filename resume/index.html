@@ -435,6 +435,12 @@ body.light .skx-hero{background:linear-gradient(125deg,rgba(10,132,255,.14),rgba
 .skx-hero h2{margin:0;font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.01em;color:var(--text);display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .skx-hero h2 em{font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:.02em;line-height:1.5;padding:2px 7px;border-radius:20px;color:var(--body-text-2);background:var(--sk-card);border:1px solid var(--sk-line)}
 .skx-hero p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+.skx-hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.skx-intro-link{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650;line-height:1.4;color:#fff;text-decoration:none;padding:4px 10px;border-radius:20px;background:linear-gradient(135deg,#0a84ff,#6c5ce7);box-shadow:0 5px 14px rgba(10,132,255,.28);white-space:nowrap;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s}
+.skx-intro-link span{display:inline-block;transition:transform .2s}
+.skx-intro-link:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(10,132,255,.36);filter:brightness(1.06)}
+.skx-intro-link:hover span{transform:translate(2px,-2px)}
+.skx-intro-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .skx-stats{display:flex;border-radius:13px;border:1px solid var(--sk-line);background:var(--sk-card-2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden}
 .skx-stats div{padding:7px 12px;text-align:center;min-width:64px}
 .skx-stats div+div{border-left:1px solid var(--sk-line)}
@@ -2533,7 +2539,10 @@ const SKILL_ENG = [["验收标准","每个 Skill 都有可核对的验收条件�
           '<span class="skx-hero-icon"><svg aria-hidden="true"><use href="#ic-zap"/></svg></span>' +
           '<div><h2>Skill 作品集 <em>14 个 ke- 技能</em></h2><p>给一句话，就能开工。</p></div>' +
         '</div>' +
-        '<div class="skx-stats"><div><b>14</b><span>自有 Skill</span></div><div><b>3</b><span>主推 Demo</span></div><div><b>4</b><span>场景分类</span></div></div>' +
+        '<div class="skx-hero-side">' +
+          '<div class="skx-stats"><div><b>14</b><span>自有 Skill</span></div><div><b>3</b><span>主推 Demo</span></div><div><b>4</b><span>场景分类</span></div></div>' +
+          '<a class="skx-intro-link" href="../skills.html" target="_blank" rel="noopener noreferrer">技能中心介绍页 <span aria-hidden="true">↗</span></a>' +
+        '</div>' +
       '</div>' +
       '<div class="skx-sec"><h3>主推 Demo</h3><span class="skx-sec-line"></span></div>' +
       '<div class="skx-feat-grid">' + featCards + '</div>' +
