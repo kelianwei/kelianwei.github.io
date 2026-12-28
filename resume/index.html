@@ -939,7 +939,7 @@ iframe[src^="https://comment.doubao.link/"],
         </div>
         <div class="finder-files" id="finder-files"></div>
       </div>
-      <div class="finder-status"><span id="finder-count">7 个项目</span></div>
+      <div class="finder-status"><span id="finder-count">8 个项目</span></div>
     </div>
   </section>
 
@@ -1433,6 +1433,7 @@ const APP_ICON = {
   finder:'finder', terminal:'terminal', about:'about', work:'work',
   skills:'skills', skillworks:'claude', media:'media', contact:'contact'
 };
+const WORKBENCH_URL = 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2';
 
 const APPS = [
   { id:'finder',     name:'访达',       icon:'ic-finder', c1:'#c7e8ff', c2:'#1a7ae0', w:580, h:430, desk:false },
@@ -1476,7 +1477,7 @@ APPS.forEach((a, i) => {
 /* Dock 外链：Ke Mac 工作台介绍页（真实 Mac 应用，排在终端后） */
 const wbDock = document.createElement('a');
 wbDock.className = 'dock-item dock-link';
-wbDock.href = 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2';
+wbDock.href = WORKBENCH_URL;
 wbDock.target = '_blank';
 wbDock.rel = 'noopener noreferrer';
 wbDock.title = 'Ke Mac 工作台介绍页 ↗';
@@ -1533,6 +1534,14 @@ function initWindows(){
       el.innerHTML = iconHTML(a) + '<span class="fname">' + a.name + '</span>';
       ff.appendChild(el);
     });
+    /* 应用程序里也放 Ke Mac 工作台（外链介绍页，与 Dock 一致） */
+    const wbItem = document.createElement('div');
+    wbItem.className = 'finder-file'; wbItem.dataset.id = 'workbench';
+    wbItem.dataset.external = WORKBENCH_URL;
+    wbItem.title = 'Ke Mac 工作台介绍页 ↗';
+    wbItem.innerHTML = '<div class="app-icon real icon-workbench"><img src="' + ICONS.workbench + '" alt="Ke Mac 工作台"></div><span class="fname">Ke Mac 工作台</span>';
+    const termItem = ff.querySelector('.finder-file[data-id="terminal"]');
+    if (termItem) termItem.insertAdjacentElement('afterend', wbItem);
     document.getElementById('finder-count').textContent = ff.children.length + ' 个项目';
     ff.addEventListener('click', e => {
       const it = e.target.closest('.finder-file');
@@ -1541,7 +1550,9 @@ function initWindows(){
     });
     ff.addEventListener('dblclick', e => {
       const it = e.target.closest('.finder-file');
-      if (it) openApp(it.dataset.id);
+      if (!it) return;
+      if (it.dataset.external) { window.open(it.dataset.external, '_blank', 'noopener,noreferrer'); return; }
+      openApp(it.dataset.id);
     });
   }
 }
