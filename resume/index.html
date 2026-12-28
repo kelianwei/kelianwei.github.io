@@ -398,63 +398,148 @@ b,strong{color:var(--text);font-weight:600}
 .dash-scale{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;margin-top:4px;font-size:10px;line-height:1.6;color:var(--muted-2)}
 .dash-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
 .dash-badges span{font-size:10px;line-height:1.5;padding:1px 8px;border-radius:20px;border:1px solid var(--stroke);color:var(--muted)}
-/* Skill 作品卡片 */
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.skill-card{
-  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
-  border:1px solid var(--stroke);border-radius:11px;padding:14px;
-  transition:transform .2s,border-color .2s,background .2s;
+/* Skill 作品集 v2：液态玻璃 + 主推 Demo + 触发词 + 同窗详情页 */
+.window[data-app="skillworks"]{
+  --sk-card:rgba(255,255,255,.075);
+  --sk-card-2:rgba(255,255,255,.035);
+  --sk-chip:rgba(255,255,255,.065);
+  --sk-line:rgba(255,255,255,.11);
+  --sk-line-strong:rgba(255,255,255,.18);
+  --sk-shadow:rgba(0,0,0,.32);
 }
-.skill-card:hover{transform:translateY(-3px);border-color:rgba(10,132,255,.45);background:rgba(10,132,255,.08)}
-.card-ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;background:linear-gradient(150deg,var(--c1),var(--c2))}
-.card-ico svg{width:18px;height:18px;color:#fff}
-.skill-card h3{margin:0 0 6px;font-size:13.5px;font-weight:600}
-.skill-card p{margin:0;font-size:12px;color:var(--muted);line-height:1.65}
-/* 本地 Skill 全量清单 */
-.skill-list-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.skill-item{
-  display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;
-  background:var(--card);border:1px solid var(--stroke-soft);
-  transition:transform .18s,border-color .18s,background .18s;
+body.light .window[data-app="skillworks"]{
+  --sk-card:rgba(255,255,255,.80);
+  --sk-card-2:rgba(255,255,255,.50);
+  --sk-chip:rgba(118,118,128,.085);
+  --sk-line:rgba(0,0,0,.09);
+  --sk-line-strong:rgba(0,0,0,.16);
+  --sk-shadow:rgba(35,45,80,.16);
 }
-.skill-item:hover{transform:translateY(-2px);border-color:rgba(10,132,255,.45);background:rgba(10,132,255,.07)}
-.si-ico{
-  width:30px;height:30px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(150deg,var(--c1),var(--c2));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(0,0,0,.25);
+.window[data-app="skillworks"] .win-body{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.skx-view{flex:1;min-height:0;overflow-y:auto;padding:16px 18px 20px}
+.skx-view[hidden]{display:none}
+.skx-view:not([hidden]){animation:skxViewIn .26s cubic-bezier(.2,.85,.25,1)}
+@keyframes skxViewIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.skx-browse::-webkit-scrollbar,.skx-detail-scroll::-webkit-scrollbar{width:8px;height:8px}
+.skx-browse::-webkit-scrollbar-thumb,.skx-detail-scroll::-webkit-scrollbar-thumb{background:rgba(120,120,128,.32);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.skx-browse::-webkit-scrollbar-track,.skx-detail-scroll::-webkit-scrollbar-track{background:transparent}
+.skx-hero{position:relative;overflow:hidden;border-radius:18px;padding:15px 17px;margin-bottom:2px;border:1px solid var(--sk-line);background:linear-gradient(125deg,rgba(10,132,255,.20),rgba(120,80,255,.13) 48%,rgba(0,190,155,.13));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 28px rgba(20,50,120,.12);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+body.light .skx-hero{background:linear-gradient(125deg,rgba(10,132,255,.14),rgba(120,80,255,.10) 48%,rgba(0,190,155,.11));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 26px rgba(35,60,120,.12)}
+.skx-hero::before{content:"";position:absolute;z-index:0;width:250px;height:250px;right:-70px;top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(120,160,255,.55),transparent 70%);filter:blur(8px);pointer-events:none;animation:skxFloat 11s ease-in-out infinite alternate}
+.skx-hero::after{content:"";position:absolute;z-index:0;width:190px;height:190px;left:26%;bottom:-150px;border-radius:50%;background:radial-gradient(circle,rgba(70,230,190,.40),transparent 70%);filter:blur(10px);pointer-events:none;animation:skxFloat 14s ease-in-out -3s infinite alternate-reverse}
+@keyframes skxFloat{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-16px,14px,0) scale(1.12)}}
+.skx-hero>*{position:relative;z-index:1}
+.skx-hero-main{display:flex;align-items:center;gap:12px;min-width:0}
+.skx-hero-icon{width:46px;height:46px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#5ac8fa,#0a84ff 48%,#6c5ce7);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 9px 20px rgba(10,110,255,.30),0 0 24px rgba(90,180,255,.28)}
+.skx-hero-icon svg{width:24px;height:24px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.skx-hero h2{margin:0;font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.01em;color:var(--text);display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.skx-hero h2 em{font-style:normal;font-size:9.5px;font-weight:600;letter-spacing:.02em;line-height:1.5;padding:2px 7px;border-radius:20px;color:var(--body-text-2);background:var(--sk-card);border:1px solid var(--sk-line)}
+.skx-hero p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+.skx-stats{display:flex;border-radius:13px;border:1px solid var(--sk-line);background:var(--sk-card-2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden}
+.skx-stats div{padding:7px 12px;text-align:center;min-width:64px}
+.skx-stats div+div{border-left:1px solid var(--sk-line)}
+.skx-stats b{display:block;font-size:16px;line-height:1.25;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.skx-stats span{font-size:9.3px;color:var(--muted);white-space:nowrap}
+.skx-sec{display:flex;align-items:center;gap:8px;margin:16px 2px 9px;min-height:24px}
+.skx-sec h3{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);white-space:nowrap}
+.skx-sec-line{flex:1;height:1px;background:var(--stroke-soft);min-width:6px}
+.skx-filters{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.skx-filter{appearance:none;border:1px solid var(--sk-line);background:var(--sk-card-2);color:var(--muted);font:inherit;font-size:10.3px;font-weight:600;line-height:1.3;padding:3px 8px;border-radius:20px;cursor:pointer;white-space:nowrap;transition:all .18s}
+.skx-filter em{font-style:normal;opacity:.62;font-variant-numeric:tabular-nums}
+.skx-filter:hover{color:var(--text);border-color:rgba(10,132,255,.45);background:var(--sk-card)}
+.skx-filter.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#0a84ff,#6c5ce7);box-shadow:0 4px 12px rgba(10,132,255,.32)}
+.skx-filter:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skx-feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:11px}
+.skx-feat{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:13px 14px 12px;border-radius:17px;border:1px solid var(--sk-line);background:linear-gradient(160deg,var(--sk-card),var(--sk-card-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.15);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s;min-height:190px}
+.skx-feat::before{content:"";position:absolute;z-index:-1;width:170px;height:170px;right:-48px;top:-64px;border-radius:50%;background:radial-gradient(circle,var(--c2),transparent 68%);opacity:.28;filter:blur(8px);transition:opacity .3s,transform .45s}
+.skx-feat::after{content:"";position:absolute;z-index:-1;left:-20%;bottom:-58%;width:110%;height:62%;background:radial-gradient(ellipse at center,var(--c1),transparent 68%);opacity:.10;transition:opacity .3s}
+.skx-feat:hover{transform:translateY(-4px) scale(1.012);border-color:var(--c2);box-shadow:0 18px 36px var(--sk-shadow),0 0 26px -8px var(--c2)}
+.skx-feat:hover::before{opacity:.52;transform:scale(1.18)}
+.skx-feat:hover::after{opacity:.20}
+.skx-feat:active{transform:translateY(-1px) scale(.996)}
+.skx-feat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skx-feat-top{display:flex;align-items:center;gap:10px;min-width:0}
+.skx-feat-name{min-width:0;display:flex;flex-direction:column;gap:1px}
+.skx-kicker{font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--c1);text-transform:uppercase}
+body.light .skx-kicker{color:var(--c2)}
+.skx-feat h4{margin:0;font-size:14.5px;line-height:1.3;font-weight:700;color:var(--text)}
+.skx-feat code{font-family:var(--mono);font-size:9.5px;color:var(--muted-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skx-feat-lead{margin:0;font-size:10.8px;line-height:1.55;color:var(--body-text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:33px}
+.skx-more{margin-top:auto;display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:650;color:var(--accent)}
+.skx-more span{display:inline-block;transition:transform .22s}
+.skx-feat:hover .skx-more span{transform:translateX(3px)}
+.skx-ico{position:relative;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px rgba(0,0,0,.20);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
+.skx-ico::after{content:"";position:absolute;inset:1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 45%);pointer-events:none}
+.skx-ico svg{position:relative;z-index:1;width:21px;height:21px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+.skx-feat:hover .skx-ico{transform:translateY(-1px) scale(1.07) rotate(-3deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 20px rgba(0,0,0,.24),0 0 20px -2px var(--c2)}
+.skx-trig{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.skx-trig span{font-size:10px;line-height:1.45;padding:2px 6px;border-radius:6px;background:var(--sk-chip);border:1px solid var(--sk-line);color:var(--body-text-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.skx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:9px}
+.skx-card{position:relative;display:flex;align-items:flex-start;gap:10px;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:11px 12px;border-radius:14px;border:1px solid var(--sk-line);background:linear-gradient(150deg,var(--sk-card-2),transparent);transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s,box-shadow .22s,background .22s;overflow:hidden}
+.skx-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--c1),var(--c2));opacity:0;transition:opacity .22s}
+.skx-card:hover{transform:translateY(-2px);border-color:var(--sk-line-strong);background:linear-gradient(150deg,var(--sk-card),var(--sk-card-2));box-shadow:0 10px 22px var(--sk-shadow)}
+.skx-card:hover::before{opacity:1}
+.skx-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skx-card .skx-ico{width:34px;height:34px;border-radius:10px;margin-top:1px}
+.skx-card .skx-ico svg{width:17px;height:17px}
+.skx-card:hover .skx-ico{transform:scale(1.08) rotate(-3deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 7px 15px rgba(0,0,0,.22),0 0 14px -4px var(--c2)}
+.skx-card-body{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.skx-card-top{display:flex;align-items:center;gap:6px;justify-content:space-between;min-width:0}
+.skx-card-name{display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
+.skx-card-name b{font-size:12.5px;font-weight:650;color:var(--text);white-space:nowrap}
+.skx-card-name code{font-family:var(--mono);font-size:9.3px;color:var(--muted-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skx-card-lead{font-size:10.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skx-card .skx-trig span{font-size:9.5px;padding:1px 5px}
+.skx-mode{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:600;line-height:1.5;padding:1px 6px;border-radius:20px;white-space:nowrap;border:1px solid transparent;flex-shrink:0}
+.skx-mode::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
+.skx-mode.local{color:#6fdc8c;background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.22)}
+.skx-mode.net{color:#64b5ff;background:rgba(10,132,255,.12);border-color:rgba(10,132,255,.22)}
+.skx-mode.ai{color:#b39cff;background:rgba(120,90,255,.13);border-color:rgba(120,90,255,.24)}
+body.light .skx-mode.local{color:#1a7f37}
+body.light .skx-mode.net{color:#0a66c2}
+body.light .skx-mode.ai{color:#5b3fd6}
+.skx-eng{display:flex;align-items:center;gap:10px;margin-top:16px;padding:9px 12px;border-radius:14px;border:1px solid var(--sk-line);background:linear-gradient(110deg,rgba(50,200,160,.10),rgba(90,120,255,.08));flex-wrap:wrap}
+.skx-eng-title{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:650;color:var(--text);white-space:nowrap;padding-right:10px;border-right:1px solid var(--sk-line)}
+.skx-eng-title svg{width:13px;height:13px;color:#2f9e63}
+.skx-eng-pills{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+.skx-eng-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:550;line-height:1.5;color:var(--body-text-2);padding:2px 8px;border-radius:20px;background:var(--sk-card);border:1px solid var(--sk-line);cursor:default;transition:transform .18s,border-color .18s,color .18s,background .18s;white-space:nowrap}
+.skx-eng-pill i{width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,#30d158,#0a84ff);flex-shrink:0}
+.skx-eng-pill:hover{transform:translateY(-1px);border-color:rgba(10,132,255,.4);color:var(--text);background:var(--sk-card-2)}
+.skx-detail{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.skx-detail-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--stroke-soft);flex-shrink:0;background:var(--sk-card-2)}
+.skx-back{appearance:none;display:inline-flex;align-items:center;gap:2px;border:1px solid var(--sk-line);background:var(--sk-card);color:var(--text);font:inherit;font-size:11px;font-weight:600;line-height:1.4;padding:4px 10px 4px 7px;border-radius:20px;cursor:pointer;transition:all .18s}
+.skx-back span{font-size:15px;line-height:1;margin-top:-1px;color:var(--accent)}
+.skx-back:hover{border-color:rgba(10,132,255,.45);background:rgba(10,132,255,.10);transform:translateX(-2px)}
+.skx-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.skx-crumb{font-family:var(--mono);font-size:10px;color:var(--muted-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skx-detail-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 24px}
+.skx-detail-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
+.skx-ico-lg{width:58px;height:58px;border-radius:17px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 24px rgba(0,0,0,.22),0 0 28px -6px var(--c2)}
+.skx-ico-lg svg{width:30px;height:30px}
+.skx-detail-title{min-width:0}
+.skx-detail-title h2{margin:0 0 1px;font-size:22px;font-weight:700;line-height:1.3;color:var(--text)}
+.skx-detail-title code{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:7px}
+.skx-pills{display:flex;flex-wrap:wrap;gap:5px}
+.skx-pill{display:inline-flex;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--sk-chip);border:1px solid var(--sk-line);color:var(--muted)}
+.skx-panel{border:1px solid var(--sk-line);border-radius:14px;padding:12px 14px;background:linear-gradient(155deg,var(--sk-card),var(--sk-card-2));margin-bottom:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.skx-panel h3{margin:0 0 8px;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.skx-say{display:flex;flex-wrap:wrap;gap:6px}
+.skx-say span{font-size:11.5px;line-height:1.45;padding:4px 9px;border-radius:8px;background:var(--sk-chip);border:1px solid var(--sk-line);color:var(--body-text)}
+.skx-lead-detail{margin:0 0 12px;font-size:13px;line-height:1.75;color:var(--body-text-2)}
+.skx-qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.skx-qa-card{padding:10px 12px;border-radius:11px;background:var(--sk-card-2);border:1px solid var(--sk-line)}
+.skx-qa-card b{display:block;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--accent);margin-bottom:4px}
+.skx-qa-card p{margin:0;font-size:11.2px;line-height:1.65;color:var(--body-text-2)}
+.skx-tech{display:flex;flex-wrap:wrap;gap:5px}
+.skx-tech span{font-family:var(--mono);font-size:9.5px;line-height:1.5;padding:2px 7px;border-radius:6px;background:var(--sk-chip);border:1px solid var(--sk-line);color:var(--muted)}
+.skx-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.skx-note{padding:10px 12px;border-radius:12px;background:var(--sk-card-2);border:1px solid var(--sk-line);font-size:11px;line-height:1.65;color:var(--body-text-2)}
+.skx-note b{display:block;font-size:9.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);margin-bottom:3px}
+@media (prefers-reduced-motion:reduce){
+  .skx-hero::before,.skx-hero::after{animation:none}
+  .skx-feat,.skx-card,.skx-ico,.skx-more span,.skx-back{transition:none}
+  .skx-view:not([hidden]){animation:none}
 }
-.si-ico svg{width:17px;height:17px;color:#fff}
-.si-name{font-size:11.5px;font-weight:600;color:var(--text);font-family:var(--mono);word-break:break-all;line-height:1.4}
-.si-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-top:3px}
-.si-tag{display:inline-block;font-size:9.5px;padding:1px 6px;border-radius:8px;margin-top:5px;background:rgba(48,209,88,.14);color:#6fdc8c;border:1px solid rgba(48,209,88,.25)}
-.si-tag.third{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--stroke)}
-.skill-group-title{font-size:11px;color:var(--muted-2);letter-spacing:1px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
-.skill-group-title::after{content:"";flex:1;height:1px;background:var(--stroke-soft)}
-body.light .si-tag{color:#1a7f37}
-body.light .si-tag.third{color:var(--muted)}
-
-/* Skill 作品集：分段 Tab + 作品集四问 + 工程化清单 */
-.window[data-app="skillworks"] .win-body{padding:16px 18px 18px}
-.sk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:10px;background:rgba(120,120,128,.16);border:1px solid var(--stroke-soft);margin-bottom:10px}
-.sk-tab{appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;line-height:1.4;padding:5px 8px;border-radius:7px;cursor:pointer;transition:background .18s,color .18s,border-color .18s;white-space:nowrap;text-align:center}
-.sk-tab:hover{color:var(--text)}
-.sk-tab.active{background:var(--card);border-color:var(--stroke);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-body.light .sk-tab.active{background:#fff;border-color:rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.sk-pane{display:none}
-.sk-pane.active{display:block}
-.demo-card{background:var(--card);border:1px solid var(--stroke-soft);border-radius:12px;padding:9px 12px;margin-bottom:7px}
-.demo-card:last-child{margin-bottom:0}
-.demo-head{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;flex-wrap:wrap}
-.demo-no{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--accent);background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.3);border-radius:6px;padding:0 6px;flex-shrink:0}
-.demo-head h3{margin:0;font-size:12.5px;font-weight:600;font-family:var(--mono);color:var(--text)}
-.demo-sub{font-size:10.5px;color:var(--muted-2)}
-.demo-qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
-.demo-qa>div{border-left:2px solid var(--stroke);padding-left:8px}
-.demo-qa b{display:block;font-size:9.5px;font-weight:600;color:var(--muted-2);letter-spacing:.5px;margin-bottom:1px}
-.demo-qa p{margin:0;font-size:10.7px;line-height:1.5;color:var(--body-text-2)}
-.eng-row{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:start;padding:8px 11px;border-radius:9px;background:var(--card);border:1px solid var(--stroke-soft);margin-bottom:7px}
-.eng-k{font-size:11px;font-weight:600;color:var(--accent);line-height:1.6}
-.eng-row p{margin:0;font-size:11.5px;line-height:1.6;color:var(--body-text-2)}
 .platform .p-data{line-height:1.55}
 .platform .p-data b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 /* 自媒体 / 联系方式 */
@@ -1126,91 +1211,25 @@ iframe[src^="https://comment.doubao.link/"],
 
   <!-- 4. Skill 作品 -->
   <section class="window" data-app="skillworks">
-    <div class="titlebar">
-      <div class="traffic">
-        <button class="tl close" data-act="close"><span class="tl-close-glyph">×</span></button>
-        <button class="tl min" data-act="min"><span class="tl-min-glyph">−</span></button>
-        <button class="tl max" data-act="max"><span class="tl-max-glyph">+</span></button>
-      </div>
-      <div class="win-title">Skill 作品集</div>
-    </div>
-    <div class="win-body">
-      <div class="sk-tabs" role="tablist" aria-label="Skill 作品集视图">
-        <button type="button" class="sk-tab active" data-sktab="demo" role="tab" aria-selected="true">主导 Demo · 3</button>
-        <button type="button" class="sk-tab" data-sktab="all" role="tab" aria-selected="false">全部 Skill · 14</button>
-        <button type="button" class="sk-tab" data-sktab="eng" role="tab" aria-selected="false">工程化 · 合规</button>
-      </div>
-
-      <div class="sk-pane active" data-skpane="demo">
-        <div class="demo-card">
-          <div class="demo-head"><span class="demo-no">01</span><h3>ke-video-edit</h3><span class="demo-sub">口播视频剪辑流水线</span></div>
-          <div class="demo-qa">
-            <div><b>解决什么问题</b><p>口播视频从素材到成片的重复劳动：转录、去口癖、字幕、烧录、粗剪、配图、抠像、BGM、封面</p></div>
-            <div><b>如何封装</b><p>SKILL.md 定义触发判定与任务类型决策树；scripts/ 按音频 / 视频 / 字幕分类内置脚本，references/ 内置剪辑 SOP 与工具环境手册</p></div>
-            <div><b>如何评测</b><p>字幕是默认项不是可选项；执行前读 SOP、校验工作区子目录；内置「关键坑」清单与备选方案评估结论</p></div>
-            <div><b>是否复用</b><p>同一套脚本跨素材批次；两个账号的全部视频都由它剪辑；本地处理为主</p></div>
-          </div>
+      <div class="titlebar">
+        <div class="traffic">
+          <button class="tl close" data-act="close"><span class="tl-close-glyph">×</span></button>
+          <button class="tl min" data-act="min"><span class="tl-min-glyph">−</span></button>
+          <button class="tl max" data-act="max"><span class="tl-max-glyph">+</span></button>
         </div>
-        <div class="demo-card">
-          <div class="demo-head"><span class="demo-no">02</span><h3>ke-video-lens</h3><span class="demo-sub">视频总结与六维质量评估</span></div>
-          <div class="demo-qa">
-            <div><b>解决什么问题</b><p>把一条视频变成「讲了什么 + 质量怎么样」，对应内容选题参考与复盘</p></div>
-            <div><b>如何封装</b><p>固定输出（一句话结论 + 六维评分 + 还该听谁说 / 该核查什么）；流程分步化；结果归档 HTML 与 analysis.json 并刷新局域网浏览页</p></div>
-            <div><b>如何评测</b><p>references/benchmark_summary.md 作标杆产出质量基准，新产出对齐三条线；完整证据留 analysis.json 可追溯</p></div>
-            <div><b>是否复用</b><p>B站 / 抖音 / 小红书 / YouTube 链接或本地视频自动触发；六维含伦理合规维度</p></div>
+        <div class="win-title">Skill 作品集</div>
+      </div>
+      <div class="win-body">
+        <div class="skx-view skx-browse" id="skx-browse"></div>
+        <div class="skx-view skx-detail" id="skx-detail" hidden>
+          <div class="skx-detail-bar">
+            <button type="button" class="skx-back" id="skx-back"><span aria-hidden="true">‹</span> 返回作品集</button>
+            <span class="skx-crumb" id="skx-crumb"></span>
           </div>
-        </div>
-        <div class="demo-card">
-          <div class="demo-head"><span class="demo-no">03</span><h3>ke-media-crawler-ops</h3><span class="demo-sub">配置驱动采集与结果验收</span></div>
-          <div class="demo-qa">
-            <div><b>解决什么问题</b><p>给一个目标站，完成「生成配置 → 采集 → 查进度 → 看结果」</p></div>
-            <div><b>如何封装</b><p>驱动本机 media-crawler（Scrapy + FastAPI），流程固定五步；配置驱动而非硬编码，路径与结果目录用环境变量约定</p></div>
-            <div><b>如何评测</b><p>验收标准：任务从 running 到 finished、条目数 &gt; 0、抽查 2–3 条字段非空、去重与分页生效；附常见问题排查表</p></div>
-            <div><b>是否复用</b><p>新增站点只生成或复用配置、不改脚本；结果统一按「配置名 / 作品 / 文件」存放</p></div>
-          </div>
+          <div class="skx-detail-scroll" id="skx-detail-scroll"></div>
         </div>
       </div>
-
-      <div class="sk-pane" data-skpane="all">
-        <p class="tiny" style="margin:0 0 2px">14 个全部自有（ke- 前缀）· 2026.12 更新 · 每个 Skill 统一结构：SKILL.md 主文档 + scripts/ + references/ + 配置模板，含触发判定、决策树、验收标准与带日期的迭代记录。</p>
-<div class="skill-group-title">内容与自媒体 · 4</div>
-      <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#f472b6;--c2:#c026d3"><svg><use href="#ic-cut"/></svg></div><div><div class="si-name">ke-video-edit</div><div class="si-desc">本地口播剪辑流水线：转录、去口癖字幕、烧录、智能粗剪、配图、抠像、BGM、封面片头</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#a78bfa;--c2:#7c3aed"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-lens</div><div class="si-desc">总结 B站 / 抖音 / 小红书 / YouTube / 本地视频，六维质量评分并归档</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-publish</div><div class="si-desc">为剪好的视频生成 B站 + 小红书投稿物料包：封面、标题、简介、标签与发布前检查清单</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#12a06a"><svg><use href="#ic-code"/></svg></div><div><div class="si-name">ke-media-crawler-ops</div><div class="si-desc">驱动 media-crawler（Scrapy + FastAPI）：生成采集配置、启动任务、验收结果</div></div></div>
-      </div>
-      <div class="skill-group-title">通讯与设备 · 3</div>
-      <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#4ade80;--c2:#16a34a"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-wechat-msg</div><div class="si-desc">读微信 4.x 本地库：列群聊、查 / 导出消息、群聊摘要、活跃度统计；发送须截图核对并显式确认</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#60a5fa;--c2:#1d4ed8"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-macos-mail</div><div class="si-desc">静默收发邮件（Microsoft Graph / Mail.app）：批量读取、搜索、发送，不抢焦点、不打开窗口</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-phone"/></svg></div><div><div class="si-name">ke-android-control</div><div class="si-desc">ADB + 本地 OCR（KeAccess 无障碍服务）操控安卓手机：读屏、点击、滑动、输入</div></div></div>
-      </div>
-      <div class="skill-group-title">macOS 系统与自动化 · 5</div>
-      <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#94a3b8;--c2:#475569"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-macos-desktop-control</div><div class="si-desc">Peekaboo CLI 操控 macOS 桌面原生 App：读屏、点按钮、输入文字、操作菜单和窗口</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#38bdf8;--c2:#2563eb"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-mijia-automation</div><div class="si-desc">管理米家极客版（中枢网关）规则与变量：读 / 备份、新建或增量修改、查引用、读执行日志</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#22d3ee;--c2:#0e7490"><svg><use href="#ic-wifi"/></svg></div><div><div class="si-name">ke-vpn</div><div class="si-desc">控制本机 VPN：查状态、连接 / 断开、切地区、测速、出口 IP、分流或全局</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#c08cff;--c2:#7b3fd4"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-launchd</div><div class="si-desc">管理 macOS LaunchAgent：列任务与状态、看日志、启停、立即运行、新建 plist 并加载</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fb7185;--c2:#be123c"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-permission-doctor</div><div class="si-desc">查 macOS 权限（TCC）状态、触发系统授权弹窗、打开系统设置面板、重置授权</div></div></div>
-      </div>
-      <div class="skill-group-title">工程与效率 · 2</div>
-      <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#ffb05e;--c2:#e2632a"><svg><use href="#ic-work"/></svg></div><div><div class="si-name">ke-job-hunt</div><div class="si-desc">求职流水线：贴 JD → 匹配度评分 → 按主档生成定制简历 → 更新求职看板 → 面试准备</div></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#0f766e"><svg><use href="#ic-book"/></svg></div><div><div class="si-name">ke-pitfalls-curate</div><div class="si-desc">整理本地踩坑台账：去重筛选，归位到 pitfalls 主题文件或对应 Skill 的「常见坑」节</div></div></div>
-      </div>
-      </div>
-
-      <div class="sk-pane" data-skpane="eng">
-        <p class="tiny" style="margin:0 0 8px">写进每个 Skill 的 SKILL.md 与 scripts/ 的通用约束，逐项对应岗位的工程化要求：</p>
-        <div class="eng-row"><span class="eng-k">验收标准</span><p>每个 Skill 都有可核对的验收条件——采集：任务 finished 且条目数 &gt; 0、抽查 2–3 条字段非空；剪辑：字幕是默认项</p></div>
-        <div class="eng-row"><span class="eng-k">日志留痕</span><p>analysis.json、原始日志、工作记录留档，产出可追溯</p></div>
-        <div class="eng-row"><span class="eng-k">权限管控</span><p>数据库只读；发送前须截图核对并显式确认；有「账户 - 角色 - 菜单 - 按钮」四级权限设计经验</p></div>
-        <div class="eng-row"><span class="eng-k">成本控制</span><p>本地优先，剪辑、转写与归档默认在本机完成</p></div>
-        <div class="eng-row"><span class="eng-k">合规</span><p>3 次护网行动（内外网隔离、权限最小化、数据脱敏）；视频六维评估含伦理合规维度</p></div>
-      </div>
-    </div>
-  </section>
+    </section>
 
   <!-- 5. 自媒体 -->
   <section class="window" data-app="media">
@@ -1441,7 +1460,7 @@ const APPS = [
   { id:'about',      name:'关于我',     icon:'ic-user',   c1:'#6ea8ff', c2:'#2b5fd0', w:540, h:630 },
   { id:'work',       name:'工作经历',   icon:'ic-work',   c1:'#c08cff', c2:'#7b3fd4', w:560, h:600 },
   { id:'skills',     name:'技能栈',     icon:'ic-code',   c1:'#5ee6a8', c2:'#12a06a', w:680, h:640 },
-  { id:'skillworks', name:'Skill 作品集', icon:'ic-zap', c1:'#ffb05e', c2:'#e2632a', w:620, h:680 },
+  { id:'skillworks', name:'Skill 作品集', icon:'ic-zap', c1:'#ffb05e', c2:'#e2632a', w:820, h:640 },
   { id:'media',      name:'自媒体',     icon:'ic-media', c1:'#ff7a9c', c2:'#d63a76', w:480, h:520 },
   { id:'contact',    name:'联系方式',   icon:'ic-mail',   c1:'#5ac8f5', c2:'#1878c8', w:460, h:420 }
 ];
@@ -2445,20 +2464,118 @@ if (isMobile()) document.querySelectorAll('.window').forEach(w => w.classList.re
 document.querySelectorAll('.window[data-app="skills"] .ax').forEach(el => {
   el.addEventListener('click', () => openApp(el.dataset.open));
 });
-/* Skill 作品集：主导 Demo / 全部 Skill / 工程化·合规 分段切换 */
-document.querySelectorAll('.window[data-app="skillworks"] .sk-tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const w = btn.closest('.window'), key = btn.dataset.sktab;
-    w.querySelectorAll('.sk-tab').forEach(b => {
-      const on = b === btn;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    w.querySelectorAll('.sk-pane').forEach(pane => pane.classList.toggle('active', pane.dataset.skpane === key));
-    const body = w.querySelector('.win-body');
-    if (body) body.scrollTop = 0;
+/* ===== Skill 作品集 v2：精选 Demo / 全部 Skill / 触发词 / 同窗详情页 ===== */
+const SKILLS = [{"id":"ke-video-edit","title":"视频剪辑","code":"ke-video-edit","mode":"纯本地","cat":"内容与自媒体","icon":"ic-cut","c1":"#f472b6","c2":"#c026d3","short":"本地口播剪辑流水线：转录、去口癖字幕、烧录、智能粗剪、配图、抠像、BGM、封面片头","lead":"本地口播视频剪辑流水线。默认「转录 → 去口癖字幕 → 烧录」，也覆盖配图卡片、人像抠图、智能粗剪、BGM、封面片头与 HyperFrames 特效文字。","says":["把今天最新的视频剪了","去口癖、配字幕，画面保持原样","不要真人画面，根据内容配画面"],"tech":["Python 3","openai-whisper large-v3-turbo","PyTorch","FFmpeg / libass","Pillow","OpenCV · YuNet","ONNX Runtime · u2netp","NumPy","Demucs（可选）","HyperFrames"],"out":"剪辑工作区按 01 素材 → 02 粗剪 → 03 字幕 → 04 成片归档，素材只读、成片写新文件。","edge":"全程本地，不调云端转写；智能模块先出报告，人工确认后再执行。","feat":true},{"id":"ke-video-lens","title":"视频洞察","code":"ke-video-lens","mode":"联网 + 本地模型","cat":"内容与自媒体","icon":"ic-media","c1":"#a78bfa","c2":"#7c3aed","short":"总结 B站 / 抖音 / 小红书 / YouTube / 本地视频，六维质量评分并归档","lead":"给一条视频做内容总结与六维质量评分。支持 B 站 / 抖音 / 小红书 / YouTube 链接和本地文件，归档成一张可搜索的总结卡片墙。","says":["总结一下这个视频”（附链接或本地路径）","这视频客观吗，值不值得信"],"tech":["Python","faster-whisper","CTranslate2","PyAV","FFmpeg","yt-dlp","平台解析","原生静态 HTML / CSS / JS"],"out":"单条「总结与结论.html」、analysis.json、meta.json 与归档浏览页；对话只回精简结论。","edge":"只抓可直接播放的公开视频；需登录、付费或直播的内容抓不到；六维分数只是阅读提示。","feat":true},{"id":"ke-video-publish","title":"投稿物料","code":"ke-video-publish","mode":"本地 + AI","cat":"内容与自媒体","icon":"ic-media","c1":"#fbbf24","c2":"#ea580c","short":"为剪好的视频生成 B站 + 小红书投稿物料包：封面、标题、简介、标签与发布前检查清单","lead":"给已剪好的本地视频生成 B 站 + 小红书投稿物料：最终封面与成片统一放进剪辑工作区 05/，两平台标题、简介、话题标签与发布文案直接在对话里给。","says":["给这条视频做投稿物料","配封面、标题、简介和标签"],"tech":["Python","Pillow","OpenCV","NumPy","ONNX Runtime","FFmpeg","ke-video-lens","自建合规词表 / 校验器"],"out":"05/：cover_主版_1080x1440.png、cover_B站横版_1920x1080.png 与 1 个成品视频；标题 / 简介 / 标签等文字直接在对话里给，中间草稿留在 /tmp。","edge":"只生成本地物料，不登录创作者中心、不上传、不发布；不编造视频未发生的事实。","feat":false},{"id":"ke-media-crawler-ops","title":"爬虫运维","code":"ke-media-crawler-ops","mode":"联网","cat":"内容与自媒体","icon":"ic-code","c1":"#5ee6a8","c2":"#12a06a","short":"驱动 media-crawler（Scrapy + FastAPI）：生成采集配置、启动任务、验收结果","lead":"驱动本地 media-crawler 项目：给一个 URL 自动探测并生成采集配置，启动 Scrapy 采集，再按状态、条数、正文与分页验收。","says":["把这个站爬下来","看下采集任务进度和结果"],"tech":["Python","Scrapy","FastAPI","Uvicorn","Pydantic","lxml","curl_cffi","m3u8","SQLite","imageio-ffmpeg","Vue + Vite","LaunchAgent"],"out":"采集配置、任务索引、文本 / 媒体结果与 8765 管理页；视频只留链接，storyboard 九宫格预览会下载。","edge":"仅公开、无需登录的静态 HTML / 普通 CMS / 图库；强 JS 挑战、验证码平台不在范围。","feat":true},{"id":"ke-wechat-msg","title":"微信消息","code":"ke-wechat-msg","mode":"纯本地","cat":"通讯与设备","icon":"ic-mail","c1":"#4ade80","c2":"#16a34a","short":"读微信 4.x 本地库：列群聊、查 / 导出消息、群聊摘要、活跃度统计；发送须截图核对并显式确认","lead":"读取本机 macOS 微信 4.x 本地数据库：列群、查 / 导出消息、群聊摘要、发言活跃度统计与辅助起草；发送只在明确要求时截图自检后执行。","says":["看某群最近消息","总结一下这个群，顺便统计谁发言最多"],"tech":["Python","pycryptodome","SQLCipher / SQLite 多分片","微信 4.x 本地库","Swift · Accessibility","CGEvent"],"out":"文本消息、群摘要、活跃度统计、导出文件；数据库全程只读、不联网。","edge":"不解析图片 / 语音 / 红包；起草回复只交用户确认；发送前必须截图核对目标会话并通过 sharing / 像素空白自检。","feat":false},{"id":"ke-macos-mail","title":"邮件助手","code":"ke-macos-mail","mode":"纯本地","cat":"通讯与设备","icon":"ic-mail","c1":"#60a5fa","c2":"#1d4ed8","short":"静默收发邮件（Microsoft Graph / Mail.app）：批量读取、搜索、发送，不抢焦点、不打开窗口","lead":"静默收发邮件：默认直连 Microsoft Graph 读写服务器全量邮箱，Graph 不可用时回退 Mail.app 本地 .emlx 缓存与 AppleScript 桥接。","says":["查一下最近邮件","搜邮件里的发票，把附件下载下来","给某人回一封邮件"],"tech":["Python（标准库）","Microsoft Graph REST","OAuth 设备码","macOS 钥匙串",".emlx / RFC 822","AppleScript applet","launchd"],"out":"邮件列表、正文、附件、搜索结果与发送回执；增量同步状态保存在本机。","edge":"发信、删除真实生效；单封内联附件上限 3MB；只授邮件权限，不含日历与联系人。","feat":false},{"id":"ke-android-control","title":"安卓操控","code":"ke-android-control","mode":"纯本地","cat":"通讯与设备","icon":"ic-phone","c1":"#fbbf24","c2":"#ea580c","short":"ADB + 本地 OCR（KeAccess 无障碍服务）操控安卓手机：读屏、点击、滑动、输入","lead":"自建无障碍服务 KeAccessService（APK）+ ADB + 本地 Vision OCR 操控 Android 手机与平板；优先元素树，约 0.1 秒一条指令，支持无线调试与按需代填短信验证码，无 Appium、无 daemon。","says":["操作手机，打开设置连一下蓝牙","手机上装个 App","手机截图看看","帮我等验证码并填到网页里"],"tech":["Java · AccessibilityService","Android HttpBridge","ADB","Python（标准库）","Swift · Vision","AppKit","Bash","Tabbit CLI（可选填码）"],"out":"压缩节点 JSON、截图 OCR、点击 / 滑动 / 输入 / 安装操作的执行日志；按需读取短信验证码。","edge":"仅 Android（手机 / 平板）；支付前必须停手，不转账、不改账户安全设置；不碰 DCIM / Pictures / Android 目录；验证码仅在明确要求时读取并停在未提交状态。","feat":false},{"id":"ke-macos-desktop-control","title":"桌面操控","code":"ke-macos-desktop-control","mode":"纯本地","cat":"macOS 系统与自动化","icon":"ic-ctrl","c1":"#94a3b8","c2":"#475569","short":"Peekaboo CLI 操控 macOS 桌面原生 App：读屏、点按钮、输入文字、操作菜单和窗口","lead":"用 Peekaboo CLI 操控 macOS 原生 App：读屏、点按钮、输入文字、操作菜单与窗口。元素树优先，截图 + 坐标只作兜底。","says":["操作电脑，点一下桌面上的按钮","读一下当前界面的元素"],"tech":["Bash","Peekaboo CLI（第三方）","jq","macOS Accessibility","Screen Recording","TCC","CGEvent"],"out":"可复现的桌面操作步骤与断言结果；不把截图留在桌面。","edge":"浏览器网页归 Tabbit，安卓归 ke-android-control；支付前必须停手，不代填密码与验证码。","feat":false},{"id":"ke-mijia-automation","title":"米家极客版","code":"ke-mijia-automation","mode":"联网","cat":"macOS 系统与自动化","icon":"ic-ctrl","c1":"#38bdf8","c2":"#2563eb","short":"管理米家极客版（中枢网关）规则与变量：读 / 备份、新建或增量修改、查引用、读执行日志","lead":"管理米家自动化极客版（中枢网关）的规则与变量：查设备卡片能力、读 / 备份规则、新建或增量修改、查引用、读执行日志。","says":["给米家加条规则","为什么这个自动化没触发"],"tech":["Node.js ≥ 20（ESM）","oh-my-sage-mcp 0.2.0（第三方 MIT）","WebSocket :8086","本地 HTTP daemon","JSON","Tabbit 网页登录"],"out":"备份文件、规则文本 / diff、变量与执行日志。","edge":"只改极客版规则与变量，不动米家 App 里的自动化；写入前必须备份，warnings 必须处理。","feat":false},{"id":"ke-vpn","title":"VPN 控制","code":"ke-vpn","mode":"联网","cat":"macOS 系统与自动化","icon":"ic-wifi","c1":"#22d3ee","c2":"#0e7490","short":"控制本机 VPN：查状态、连接 / 断开、切地区、测速、出口 IP、分流或全局","lead":"控制本机 VPN：查状态、连接 / 断开、切地区、测速、查出口 IP、切换分流 / 全局。首选工作台内嵌引擎命令行，AoxVPNLite 只作备用。","says":["开一下 VPN，切到日本","看看出口 IP / 关 VPN"],"tech":["sing-box 1.13 fork","xless / VLESS 0xA1","TUN + SOCKS 2333 + Mixed 2334","分流规则集 .srs","root LaunchDaemon","Swift CLI","scutil --nc"],"out":"连接状态、出口 IP、测速结果与线路切换。","edge":"只控本机 VPN，不逆协议换节点；两条通道不同时开，避免抢默认路由。","feat":false},{"id":"ke-launchd","title":"后台任务","code":"ke-launchd","mode":"纯本地","cat":"macOS 系统与自动化","icon":"ic-ctrl","c1":"#c08cff","c2":"#7b3fd4","short":"管理 macOS LaunchAgent：列任务与状态、看日志、启停、立即运行、新建 plist 并加载","lead":"管理当前用户的 macOS LaunchAgent：列任务与状态、看日志、启停、立即运行、新建 plist 并加载，适合开机自启、定时脚本与常驻服务。","says":["建个每天 9 点跑的定时任务","后台任务怎么没跑，看下日志"],"tech":["launchd","LaunchAgents plist","Swift 工作台 CLI","JSON spec","Bash","macOS 用户级服务"],"out":"~/Library/LaunchAgents/<label>.plist、日志文件与加载状态。","edge":"只动当前用户 LaunchAgents；托管任务（Ollama / 本地模型）只读，不启停；需 root 的 LaunchDaemon 不在范围。","feat":false},{"id":"ke-permission-doctor","title":"权限排障","code":"ke-permission-doctor","mode":"纯本地","cat":"macOS 系统与自动化","icon":"ic-ctrl","c1":"#fb7185","c2":"#be123c","short":"查 macOS 权限（TCC）状态、触发系统授权弹窗、打开系统设置面板、重置授权","lead":"查 macOS TCC 权限状态、触发系统授权弹窗、打开对应设置面板、重置授权；覆盖截屏、辅助功能、输入监控、完全磁盘访问、自动化、摄像头麦克风等 26 项。","says":["我现在缺什么权限","帮我打开录屏权限设置"],"tech":["Swift 工作台 CLI","macOS TCC","tccutil","System Settings deep link","26 类权限清单"],"out":"权限状态清单、系统弹窗 / 设置页跳转与复核结果。","edge":"不能代点「允许」，不改 TCC 数据库；只查「Ke Mac 工作台」自身的 26 项权限。","feat":false},{"id":"ke-job-hunt","title":"求职流水线","code":"ke-job-hunt","mode":"本地 + AI","cat":"工程与效率","icon":"ic-work","c1":"#ffb05e","c2":"#e2632a","short":"求职流水线：贴 JD → 匹配度评分 → 按主档生成定制简历 → 更新求职看板 → 面试准备","lead":"把求职流程做成可追踪的流水线：贴 JD → 匹配度评分 → 从简历主档生成定制简历 → 更新 Markdown 求职看板，可选公司调研与面试准备。","says":["贴一段招聘 JD：“分析这个 JD 和我的匹配度","帮我定制简历，更新求职看板"],"tech":["Python（标准库）","Markdown 数据源","JSON 词表","加权覆盖率评分","本地求职目录"],"out":"简历定制-{公司}.md、求职看板.md、_粘贴的JD.md、可选公司调研文档。","edge":"不登录招聘平台、不代投递、不代发消息；联系方式只从私有档案读取。","feat":false},{"id":"ke-pitfalls-curate","title":"踩坑沉淀","code":"ke-pitfalls-curate","mode":"纯本地","cat":"工程与效率","icon":"ic-book","c1":"#5ee6a8","c2":"#0f766e","short":"整理本地踩坑台账：去重筛选，归位到 pitfalls 主题文件或对应 Skill 的「常见坑」节","lead":"整理本地踩坑台账：把用户标记「待沉淀」的条目去重筛选，归位到 pitfalls/ 主题文件或对应 skill 的「常见坑」节，删掉台账条目并自检提交。","says":["沉淀一下","整理踩坑台账"],"tech":["Python（标准库）","SQLite · pitfalls.sqlite3","Git","Markdown","仓库自检脚本"],"out":"归位后的踩坑文档、提交记录与清空后的台账条目。","edge":"台账只有「待筛选 / 待沉淀」，沉淀完必须删；不替用户做筛选决定。","feat":false}];
+const SKILL_QA = {"ke-video-edit":[["解决什么问题","口播视频从素材到成片的重复劳动：转录、去口癖、字幕、烧录、粗剪、配图、抠像、BGM、封面"],["如何封装","SKILL.md 定义触发判定与任务类型决策树；scripts/ 按音频 / 视频 / 字幕分类内置脚本，references/ 内置剪辑 SOP 与工具环境手册"],["如何评测","字幕是默认项不是可选项；执行前读 SOP、校验工作区子目录；内置「关键坑」清单与备选方案评估结论"],["是否复用","同一套脚本跨素材批次；两个账号的全部视频都由它剪辑；本地处理为主"]],"ke-video-lens":[["解决什么问题","把一条视频变成「讲了什么 + 质量怎么样」，对应内容选题参考与复盘"],["如何封装","固定输出（一句话结论 + 六维评分 + 还该听谁说 / 该核查什么）；流程分步化；结果归档 HTML 与 analysis.json 并刷新局域网浏览页"],["如何评测","references/benchmark_summary.md 作标杆产出质量基准，新产出对齐三条线；完整证据留 analysis.json 可追溯"],["是否复用","B站 / 抖音 / 小红书 / YouTube 链接或本地视频自动触发；六维含伦理合规维度"]],"ke-media-crawler-ops":[["解决什么问题","给一个目标站，完成「生成配置 → 采集 → 查进度 → 看结果」"],["如何封装","驱动本机 media-crawler（Scrapy + FastAPI），流程固定五步；配置驱动而非硬编码，路径与结果目录用环境变量约定"],["如何评测","验收标准：任务从 running 到 finished、条目数 > 0、抽查 2–3 条字段非空、去重与分页生效；附常见问题排查表"],["是否复用","新增站点只生成或复用配置、不改脚本；结果统一按「配置名 / 作品 / 文件」存放"]]};
+const SKILL_ENG = [["验收标准","每个 Skill 都有可核对的验收条件——采集：任务 finished 且条目数 > 0、抽查 2–3 条字段非空；剪辑：字幕是默认项"],["日志留痕","analysis.json、原始日志、工作记录留档，产出可追溯"],["权限管控","数据库只读；发送前须截图核对并显式确认；有「账户 - 角色 - 菜单 - 按钮」四级权限设计经验"],["成本控制","本地优先，剪辑、转写与归档默认在本机完成"],["合规","3 次护网行动（内外网隔离、权限最小化、数据脱敏）；视频六维评估含伦理合规维度"]];
+(function(){
+  const w = document.querySelector('.window[data-app="skillworks"]');
+  if (!w) return;
+  const browse = document.getElementById('skx-browse');
+  const detail = document.getElementById('skx-detail');
+  const detailScroll = document.getElementById('skx-detail-scroll');
+  const crumb = document.getElementById('skx-crumb');
+  const back = document.getElementById('skx-back');
+  if (!browse || !detail || !detailScroll || !back) return;
+  const CATS = ['全部', '内容与自媒体', '通讯与设备', 'macOS 系统与自动化', '工程与效率'];
+  let activeCat = '全部';
+  let browseScroll = 0;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const modeClass = m => m.includes('联网') ? 'net' : (m.includes('AI') ? 'ai' : 'local');
+  const iconHTML = (s, extra) => '<span class="skx-ico' + (extra ? ' ' + extra : '') + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '"><svg aria-hidden="true"><use href="#' + s.icon + '"/></svg></span>';
+  const trigHTML = (arr, n) => arr.slice(0, n || arr.length).map(t => '<span>「' + esc(t) + '」</span>').join('');
+
+  function renderBrowse(){
+    const featured = SKILLS.filter(s => s.feat);
+    const counts = { '全部': SKILLS.length };
+    CATS.slice(1).forEach(c => { counts[c] = SKILLS.filter(s => s.cat === c).length; });
+    const shown = activeCat === '全部' ? SKILLS : SKILLS.filter(s => s.cat === activeCat);
+    const filters = CATS.map(c =>
+      '<button type="button" class="skx-filter' + (c === activeCat ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + ' <em>' + counts[c] + '</em></button>'
+    ).join('');
+    const featCards = featured.map((s, i) =>
+      '<button type="button" class="skx-feat" data-skill="' + s.id + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+        '<div class="skx-feat-top">' + iconHTML(s) +
+          '<div class="skx-feat-name"><span class="skx-kicker">0' + (i + 1) + ' · 主推 Demo</span><h4>' + esc(s.title) + '</h4><code>' + esc(s.code) + '</code></div>' +
+        '</div>' +
+        '<p class="skx-feat-lead">' + esc(s.short) + '</p>' +
+        '<div class="skx-trig">' + trigHTML(s.says, 2) + '</div>' +
+        '<div class="skx-more">查看详情 <span aria-hidden="true">→</span></div>' +
+      '</button>'
+    ).join('');
+    const cards = shown.map(s =>
+      '<button type="button" class="skx-card" data-skill="' + s.id + '" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' +
+        iconHTML(s) +
+        '<span class="skx-card-body">' +
+          '<span class="skx-card-top"><span class="skx-card-name"><b>' + esc(s.title) + '</b><code>' + esc(s.code) + '</code></span>' +
+          '<span class="skx-mode ' + modeClass(s.mode) + '">' + esc(s.mode) + '</span></span>' +
+          '<span class="skx-card-lead">' + esc(s.short) + '</span>' +
+          '<span class="skx-trig">' + trigHTML(s.says, 2) + '</span>' +
+        '</span>' +
+      '</button>'
+    ).join('');
+    const eng = SKILL_ENG.map(pair =>
+      '<span class="skx-eng-pill" title="' + esc(pair[1]) + '"><i></i>' + esc(pair[0]) + '</span>'
+    ).join('');
+    browse.innerHTML =
+      '<div class="skx-hero">' +
+        '<div class="skx-hero-main">' +
+          '<span class="skx-hero-icon"><svg aria-hidden="true"><use href="#ic-zap"/></svg></span>' +
+          '<div><h2>Skill 作品集 <em>14 个 ke- 技能</em></h2><p>给一句话，就能开工。</p></div>' +
+        '</div>' +
+        '<div class="skx-stats"><div><b>14</b><span>自有 Skill</span></div><div><b>3</b><span>主推 Demo</span></div><div><b>4</b><span>场景分类</span></div></div>' +
+      '</div>' +
+      '<div class="skx-sec"><h3>主推 Demo</h3><span class="skx-sec-line"></span></div>' +
+      '<div class="skx-feat-grid">' + featCards + '</div>' +
+      '<div class="skx-sec"><h3>全部 Skill</h3><span class="skx-sec-line"></span><div class="skx-filters" role="tablist" aria-label="Skill 分类筛选">' + filters + '</div></div>' +
+      '<div class="skx-grid" id="skx-grid">' + cards + '</div>' +
+      '<div class="skx-eng"><span class="skx-eng-title"><svg aria-hidden="true"><use href="#ic-ctrl"/></svg>工程化与合规</span><div class="skx-eng-pills">' + eng + '</div></div>';
+  }
+
+  function openDetail(id){
+    const s = SKILLS.find(x => x.id === id);
+    if (!s) return;
+    browseScroll = browse.scrollTop;
+    const qa = SKILL_QA[s.id];
+    const qaHTML = qa ? '<div class="skx-panel"><h3>Demo 拆解</h3><div class="skx-qa">' +
+      qa.map(q => '<div class="skx-qa-card"><b>' + esc(q[0]) + '</b><p>' + esc(q[1]) + '</p></div>').join('') +
+      '</div></div>' : '';
+    const tech = s.tech && s.tech.length ? '<div class="skx-panel"><h3>技术栈</h3><div class="skx-tech">' +
+      s.tech.map(t => '<span>' + esc(t) + '</span>').join('') + '</div></div>' : '';
+    const notes = (s.out || s.edge) ? '<div class="skx-notes">' +
+      (s.out ? '<div class="skx-note"><b>产出</b>' + esc(s.out) + '</div>' : '') +
+      (s.edge ? '<div class="skx-note"><b>边界</b>' + esc(s.edge) + '</div>' : '') +
+      '</div>' : '';
+    detailScroll.innerHTML =
+      '<div class="skx-detail-head" style="--c1:' + s.c1 + ';--c2:' + s.c2 + '">' + iconHTML(s, 'skx-ico-lg') +
+        '<div class="skx-detail-title"><h2>' + esc(s.title) + '</h2><code>' + esc(s.code) + '</code>' +
+          '<div class="skx-pills"><span class="skx-pill">' + esc(s.cat) + '</span><span class="skx-mode ' + modeClass(s.mode) + '">' + esc(s.mode) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="skx-panel"><h3>可以这样说</h3><div class="skx-say">' +
+        s.says.map(t => '<span>「' + esc(t) + '」</span>').join('') + '</div></div>' +
+      '<p class="skx-lead-detail">' + esc(s.lead) + '</p>' +
+      qaHTML + tech + notes;
+    crumb.textContent = 'Skill 作品集 › ' + s.code;
+    browse.hidden = true;
+    detail.hidden = false;
+    detailScroll.scrollTop = 0;
+  }
+
+  browse.addEventListener('click', e => {
+    const f = e.target.closest('.skx-filter');
+    if (f) { activeCat = f.dataset.cat; renderBrowse(); return; }
+    const card = e.target.closest('[data-skill]');
+    if (card) openDetail(card.dataset.skill);
   });
-});
+  back.addEventListener('click', () => {
+    detail.hidden = true;
+    browse.hidden = false;
+    browse.scrollTop = browseScroll;
+  });
+
+  renderBrowse();
+})();
 </script>
 <script id="ke-doubao-page-links">
 (function(){
