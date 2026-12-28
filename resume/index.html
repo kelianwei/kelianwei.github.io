@@ -433,6 +433,30 @@ b,strong{color:var(--text);font-weight:600}
 body.light .si-tag{color:#1a7f37}
 body.light .si-tag.third{color:var(--muted)}
 
+/* Skill 作品集：分段 Tab + 作品集四问 + 工程化清单 */
+.window[data-app="skillworks"] .win-body{padding:16px 18px 18px}
+.sk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:10px;background:rgba(120,120,128,.16);border:1px solid var(--stroke-soft);margin-bottom:10px}
+.sk-tab{appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;line-height:1.4;padding:5px 8px;border-radius:7px;cursor:pointer;transition:background .18s,color .18s,border-color .18s;white-space:nowrap;text-align:center}
+.sk-tab:hover{color:var(--text)}
+.sk-tab.active{background:var(--card);border-color:var(--stroke);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+body.light .sk-tab.active{background:#fff;border-color:rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sk-pane{display:none}
+.sk-pane.active{display:block}
+.demo-card{background:var(--card);border:1px solid var(--stroke-soft);border-radius:12px;padding:9px 12px;margin-bottom:7px}
+.demo-card:last-child{margin-bottom:0}
+.demo-head{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.demo-no{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--accent);background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.3);border-radius:6px;padding:0 6px;flex-shrink:0}
+.demo-head h3{margin:0;font-size:12.5px;font-weight:600;font-family:var(--mono);color:var(--text)}
+.demo-sub{font-size:10.5px;color:var(--muted-2)}
+.demo-qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.demo-qa>div{border-left:2px solid var(--stroke);padding-left:8px}
+.demo-qa b{display:block;font-size:9.5px;font-weight:600;color:var(--muted-2);letter-spacing:.5px;margin-bottom:1px}
+.demo-qa p{margin:0;font-size:10.7px;line-height:1.5;color:var(--body-text-2)}
+.eng-row{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:start;padding:8px 11px;border-radius:9px;background:var(--card);border:1px solid var(--stroke-soft);margin-bottom:7px}
+.eng-k{font-size:11px;font-weight:600;color:var(--accent);line-height:1.6}
+.eng-row p{margin:0;font-size:11.5px;line-height:1.6;color:var(--body-text-2)}
+.platform .p-data{line-height:1.55}
+.platform .p-data b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 /* 自媒体 / 联系方式 */
 .social-links{display:flex;align-items:center;gap:10px}
 .social-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
@@ -939,17 +963,17 @@ iframe[src^="https://comment.doubao.link/"],
         <div><b>10</b><span>年开发经验</span></div>
         <div><b>14</b><span>个自有 Skill</span></div>
         <div><b>2</b><span>个自媒体账号</span></div>
-        <div><b>2025.04</b><span>离职 · 转型至今</span></div>
+        <div><b>2025.04</b><span>离职 · 独立开发至今</span></div>
       </div>
       <div class="h-section">简介</div>
-      <p>柯联威，浙江台州人，浙江工商大学信息与计算科学专业（数学与计算机交叉学科）毕业。10 年软件开发与政企项目交付经验，做过技术选型、带过前端团队、负责过面试招聘。2025.04 离职后转型 <b>Skill / Agent</b> 方向，基于 WorkBuddy、豆包 Work 等工具链，自主设计、封装并持续迭代 <b>14 个 ke- 前缀 Skill</b>（非一次性 Demo），覆盖内容生产、视频处理、通讯与设备、系统自动化；同时运营小红书、B站两个技术自媒体账号，早期有 SEO 优化师经历。</p>
+      <p>柯联威，浙江台州人，浙江工商大学信息与计算科学专业（数学与计算机交叉学科）毕业。10 年软件开发与政企项目交付经验，做过技术选型、带过前端团队、负责过面试招聘。2025.04 离职后转型 <b>Skill / Agent</b> 方向，基于 WorkBuddy、豆包 Work 等工具链，自主设计、封装并持续迭代 <b>14 个 ke- 前缀 Skill</b>（非一次性 Demo），覆盖内容生产、视频处理、通讯与设备、系统自动化；同时运营小红书、B站两个个人内容账号，早期有 SEO 优化师经历。</p>
       <div class="info-grid">
         <div><span>现居</span><span>湖南长沙 · 雨花区</span></div>
         <div><span>状态</span><span>离职 · 可随时到岗</span></div>
         <div><span>学校</span><span>浙江工商大学（杭州）</span></div>
         <div><span>专业</span><span>信息与计算科学 · 全日制本科</span></div>
         <div><span>意向</span><span style="color:#8ec5ff">AI Agent / Skill 工程师</span></div>
-        <div><span>转型</span><span>2025.04 起空窗 · 独立开发</span></div>
+        <div><span>转型</span><span>独立开发 · 1 年 8 个月</span></div>
       </div>
       <div class="h-section">经历速览</div>
       <p style="font-size:12px;line-height:1.95;margin-bottom:12px">
@@ -962,8 +986,8 @@ iframe[src^="https://comment.doubao.link/"],
       <p class="tiny" style="line-height:1.8;margin-bottom:12px">
         <b>内容生产链路</b>：ke-video-edit（本地口播剪辑）→ ke-video-lens（视频总结 + 六维质量评估）→ ke-video-publish（B站 / 小红书投稿物料包）<br>
         <b>系统与效率</b>：ke-media-crawler-ops（配置驱动采集）、ke-macos-desktop-control / ke-mijia-automation / ke-vpn / ke-launchd（macOS 自动化）、ke-job-hunt（求职流水线）<br>
-        <b>自研 App</b>：Ke Mac 工作台（SwiftUI 本地工作台）、本地模型对话（Ollama + OpenAI 兼容多模型 · 流式对话 · Function Calling 工具循环）<br>
-        完整 14 个见桌面「我的 Skill」窗口；每个 Skill 均为「SKILL.md + scripts/ + references/ + 验收标准」结构。
+        <b>自研 App</b>：<a class="lnk" href="../index.html" target="_blank" rel="noopener noreferrer">Ke Mac 工作台</a>（SwiftUI 本地工作台）、<a class="lnk" href="../local-chat.html" target="_blank" rel="noopener noreferrer">本地模型对话</a>（Ollama + OpenAI 兼容多模型 · 流式对话 · Function Calling 工具循环）<br>
+        完整 14 个见桌面「Skill 作品集」窗口；每个 Skill 均为「SKILL.md + scripts/ + references/ + 验收标准」结构。
       </p>
       <div class="h-section">代表项目</div>
       <p>广东智家中台（总投资 8000 万），作为前端核心开发从 0 搭建整套前端架构：路由与状态管理规范、Axios 二次封装、通用工具与自定义指令、主题与全局反馈体系。</p>
@@ -988,7 +1012,7 @@ iframe[src^="https://comment.doubao.link/"],
       <div class="win-title">工作经历</div>
     </div>
     <div class="win-body">
-      <div class="h-section">时间线 · 约 10 年开发 + 转型空窗期</div>
+      <div class="h-section">时间线 · 约 10 年开发 + 独立开发转型期</div>
       <div class="timeline">
         <div class="tl-item">
           <div class="tl-head"><h3>SEO 优化师</h3><span class="tl-badge">入行前</span></div>
@@ -1007,8 +1031,8 @@ iframe[src^="https://comment.doubao.link/"],
           <div class="tl-note">政企驻场支持（浙江省政府、广西教育厅、杭州多所高校教育局项目）；经历 3 次护网行动，熟悉内外网隔离、权限最小化与安全保密规范。</div>
         </div>
         <div class="tl-item">
-          <div class="tl-head"><h3>转型阶段 · 空窗期</h3><span class="tl-badge">2025.04–至今 · 独立开发</span></div>
-          <p>2025.04 从亚信离职后一直空窗（约一年半），没有再入职；这段时间全部投入 <b>Skill / Agent 方向</b>：自主设计、封装并持续迭代 <b>14 个 ke- 前缀 Skill</b>，覆盖内容生产、视频处理、通讯与设备、macOS 系统自动化；同时开发 SwiftUI 本地工作台 Ke Mac 工作台，运营小红书、B站两个技术自媒体账号。2026.12 起正式求职 AI Agent / Skill 工程师（自媒体方向）。</p>
+          <div class="tl-head"><h3>转型阶段 · 独立开发</h3><span class="tl-badge">2025.04–至今 · 1 年 8 个月</span></div>
+          <p>2025.04 从亚信离职后没有再入职，独立开发 1 年 8 个月；这段时间全部投入 <b>Skill / Agent 方向</b>：自主设计、封装并持续迭代 <b>14 个 ke- 前缀 Skill</b>，覆盖内容生产、视频处理、通讯与设备、macOS 系统自动化；同时开发 SwiftUI 本地工作台 Ke Mac 工作台，运营小红书、B站两个个人内容账号。2026.12 起正式求职 AI Agent / Skill 工程师（自媒体方向）。</p>
           <div class="tl-note">把重复劳动沉淀成可复用能力——每个 Skill 都有 SKILL.md、脚本、验收标准与带日期的迭代记录，不是一次性 Demo。</div>
         </div>
       </div>
@@ -1062,12 +1086,12 @@ iframe[src^="https://comment.doubao.link/"],
           <div class="dash-badges"><span>软考中级（软件设计师）</span><span>CET-4</span><span>全国计算机二级</span><span>C1</span></div>
         </div>
         <div class="axes">
-          <button type="button" class="ax" data-open="skillworks" title="打开「我的 Skill」">
-            <span class="ax-head"><b class="ax-name">Skill·Agent 工程</b><span class="ax-score">4</span><span class="ax-metric">1.5 年 · 14 个 Skill · 2 个自研 App</span></span>
+          <button type="button" class="ax" data-open="skillworks" title="打开「Skill 作品集」">
+            <span class="ax-head"><b class="ax-name">Skill·Agent 工程</b><span class="ax-score">4</span><span class="ax-metric">1 年 8 个月 · 14 个 Skill · 2 个自研 App</span></span>
             <span class="ax-tags"><i>Skill 设计</i><i>MCP 工具链</i><i>多模型接入</i><i>流式输出</i><i>Function Calling</i><i>评测与验收</i></span>
             <span class="ax-go">›</span>
           </button>
-          <button type="button" class="ax" data-open="skillworks" title="打开「我的 Skill」">
+          <button type="button" class="ax" data-open="skillworks" title="打开「Skill 作品集」">
             <span class="ax-head"><b class="ax-name">系统与设备自动化</b><span class="ax-score">4</span><span class="ax-metric">8 个 Skill</span></span>
             <span class="ax-tags"><i>macOS 桌面控制</i><i>安卓 ADB + OCR</i><i>微信 / 邮件自动化</i><i>米家极客版</i><i>launchd / VPN / 权限</i><i>浏览器自动化</i></span>
             <span class="ax-go">›</span>
@@ -1098,61 +1122,90 @@ iframe[src^="https://comment.doubao.link/"],
   </section>
 
   <!-- 4. Skill 作品 -->
-    <section class="window" data-app="skillworks">
+  <section class="window" data-app="skillworks">
     <div class="titlebar">
       <div class="traffic">
         <button class="tl close" data-act="close"><span class="tl-close-glyph">×</span></button>
         <button class="tl min" data-act="min"><span class="tl-min-glyph">−</span></button>
         <button class="tl max" data-act="max"><span class="tl-max-glyph">+</span></button>
       </div>
-      <div class="win-title">我的 Skill</div>
+      <div class="win-title">Skill 作品集</div>
     </div>
     <div class="win-body">
-      <div class="cards">
-        <div class="skill-card">
-          <div class="card-ico" style="--c1:#f472b6;--c2:#c026d3"><svg><use href="#ic-cut"/></svg></div>
-          <h3>内容生产</h3><p>剪辑 → 总结评估 → 投稿物料，一条本地内容流水线</p>
+      <div class="sk-tabs" role="tablist" aria-label="Skill 作品集视图">
+        <button type="button" class="sk-tab active" data-sktab="demo" role="tab" aria-selected="true">主导 Demo · 3</button>
+        <button type="button" class="sk-tab" data-sktab="all" role="tab" aria-selected="false">全部 Skill · 14</button>
+        <button type="button" class="sk-tab" data-sktab="eng" role="tab" aria-selected="false">工程化 · 合规</button>
+      </div>
+
+      <div class="sk-pane active" data-skpane="demo">
+        <div class="demo-card">
+          <div class="demo-head"><span class="demo-no">01</span><h3>ke-video-edit</h3><span class="demo-sub">口播视频剪辑流水线</span></div>
+          <div class="demo-qa">
+            <div><b>解决什么问题</b><p>口播视频从素材到成片的重复劳动：转录、去口癖、字幕、烧录、粗剪、配图、抠像、BGM、封面</p></div>
+            <div><b>如何封装</b><p>SKILL.md 定义触发判定与任务类型决策树；scripts/ 按音频 / 视频 / 字幕分类内置脚本，references/ 内置剪辑 SOP 与工具环境手册</p></div>
+            <div><b>如何评测</b><p>字幕是默认项不是可选项；执行前读 SOP、校验工作区子目录；内置「关键坑」清单与备选方案评估结论</p></div>
+            <div><b>是否复用</b><p>同一套脚本跨素材批次；两个账号的全部视频都由它剪辑；全程本地、不消耗云端积分</p></div>
+          </div>
         </div>
-        <div class="skill-card">
-          <div class="card-ico" style="--c1:#4ade80;--c2:#16a34a"><svg><use href="#ic-phone"/></svg></div>
-          <h3>通讯与设备</h3><p>微信、邮箱、安卓手机三端的真实读写与操控</p>
+        <div class="demo-card">
+          <div class="demo-head"><span class="demo-no">02</span><h3>ke-video-lens</h3><span class="demo-sub">视频总结与六维质量评估</span></div>
+          <div class="demo-qa">
+            <div><b>解决什么问题</b><p>把一条视频变成「讲了什么 + 质量怎么样」，对应内容选题参考与复盘</p></div>
+            <div><b>如何封装</b><p>固定输出（一句话结论 + 六维评分 + 还该听谁说 / 该核查什么）；流程分步化；结果归档 HTML 与 analysis.json 并刷新局域网浏览页</p></div>
+            <div><b>如何评测</b><p>references/benchmark_summary.md 作标杆产出质量基准，新产出对齐三条线；完整证据留 analysis.json 可追溯</p></div>
+            <div><b>是否复用</b><p>B站 / 抖音 / 小红书 / YouTube 链接或本地视频自动触发；六维含伦理合规维度</p></div>
+          </div>
         </div>
-        <div class="skill-card">
-          <div class="card-ico" style="--c1:#94a3b8;--c2:#475569"><svg><use href="#ic-ctrl"/></svg></div>
-          <h3>系统自动化</h3><p>macOS 桌面、权限、VPN、后台任务，以及米家极客版规则</p>
-        </div>
-        <div class="skill-card">
-          <div class="card-ico" style="--c1:#ffb05e;--c2:#e2632a"><svg><use href="#ic-zap"/></svg></div>
-          <h3>工程与效率</h3><p>求职流水线、踩坑台账沉淀——把自己干活的方法也封装起来</p>
+        <div class="demo-card">
+          <div class="demo-head"><span class="demo-no">03</span><h3>ke-media-crawler-ops</h3><span class="demo-sub">配置驱动采集与结果验收</span></div>
+          <div class="demo-qa">
+            <div><b>解决什么问题</b><p>给一个目标站，完成「生成配置 → 采集 → 查进度 → 看结果」</p></div>
+            <div><b>如何封装</b><p>驱动本机 media-crawler（Scrapy + FastAPI），流程固定五步；配置驱动而非硬编码，路径与结果目录用环境变量约定</p></div>
+            <div><b>如何评测</b><p>验收标准：任务从 running 到 finished、条目数 &gt; 0、抽查 2–3 条字段非空、去重与分页生效；附常见问题排查表</p></div>
+            <div><b>是否复用</b><p>新增站点只生成或复用配置、不改脚本；结果统一按「配置名 / 作品 / 文件」存放</p></div>
+          </div>
         </div>
       </div>
-      <div class="skill-group-title">内容与自媒体 · 4</div>
+
+      <div class="sk-pane" data-skpane="all">
+        <p class="tiny" style="margin:0 0 2px">14 个全部自有（ke- 前缀）· 2026.12 更新 · 每个 Skill 统一结构：SKILL.md 主文档 + scripts/ + references/ + 配置模板，含触发判定、决策树、验收标准与带日期的迭代记录。</p>
+<div class="skill-group-title">内容与自媒体 · 4</div>
       <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#f472b6;--c2:#c026d3"><svg><use href="#ic-cut"/></svg></div><div><div class="si-name">ke-video-edit</div><div class="si-desc">本地口播剪辑流水线：转录、去口癖字幕、烧录、智能粗剪、配图、抠像、BGM、封面片头</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#a78bfa;--c2:#7c3aed"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-lens</div><div class="si-desc">总结 B站 / 抖音 / 小红书 / YouTube / 本地视频，六维质量评分并归档</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-publish</div><div class="si-desc">为剪好的视频生成 B站 + 小红书投稿物料包：封面、标题、简介、标签与发布前检查清单</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#12a06a"><svg><use href="#ic-code"/></svg></div><div><div class="si-name">ke-media-crawler-ops</div><div class="si-desc">驱动 media-crawler（Scrapy + FastAPI）：生成采集配置、启动任务、验收结果</div><span class="si-tag">【自有】</span></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#f472b6;--c2:#c026d3"><svg><use href="#ic-cut"/></svg></div><div><div class="si-name">ke-video-edit</div><div class="si-desc">本地口播剪辑流水线：转录、去口癖字幕、烧录、智能粗剪、配图、抠像、BGM、封面片头</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#a78bfa;--c2:#7c3aed"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-lens</div><div class="si-desc">总结 B站 / 抖音 / 小红书 / YouTube / 本地视频，六维质量评分并归档</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-media"/></svg></div><div><div class="si-name">ke-video-publish</div><div class="si-desc">为剪好的视频生成 B站 + 小红书投稿物料包：封面、标题、简介、标签与发布前检查清单</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#12a06a"><svg><use href="#ic-code"/></svg></div><div><div class="si-name">ke-media-crawler-ops</div><div class="si-desc">驱动 media-crawler（Scrapy + FastAPI）：生成采集配置、启动任务、验收结果</div></div></div>
       </div>
       <div class="skill-group-title">通讯与设备 · 3</div>
       <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#4ade80;--c2:#16a34a"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-wechat-msg</div><div class="si-desc">读微信 4.x 本地库：列群聊、查 / 导出消息、群聊摘要、活跃度统计；发送须截图核对并显式确认</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#60a5fa;--c2:#1d4ed8"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-macos-mail</div><div class="si-desc">静默收发邮件（Microsoft Graph / Mail.app）：批量读取、搜索、发送，不抢焦点、不打开窗口</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-phone"/></svg></div><div><div class="si-name">ke-android-control</div><div class="si-desc">ADB + 本地 OCR（KeAccess 无障碍服务）操控安卓手机：读屏、点击、滑动、输入</div><span class="si-tag">【自有】</span></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#4ade80;--c2:#16a34a"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-wechat-msg</div><div class="si-desc">读微信 4.x 本地库：列群聊、查 / 导出消息、群聊摘要、活跃度统计；发送须截图核对并显式确认</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#60a5fa;--c2:#1d4ed8"><svg><use href="#ic-mail"/></svg></div><div><div class="si-name">ke-macos-mail</div><div class="si-desc">静默收发邮件（Microsoft Graph / Mail.app）：批量读取、搜索、发送，不抢焦点、不打开窗口</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#fbbf24;--c2:#ea580c"><svg><use href="#ic-phone"/></svg></div><div><div class="si-name">ke-android-control</div><div class="si-desc">ADB + 本地 OCR（KeAccess 无障碍服务）操控安卓手机：读屏、点击、滑动、输入</div></div></div>
       </div>
       <div class="skill-group-title">macOS 系统与自动化 · 5</div>
       <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#94a3b8;--c2:#475569"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-macos-desktop-control</div><div class="si-desc">Peekaboo CLI 操控 macOS 桌面原生 App：读屏、点按钮、输入文字、操作菜单和窗口</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#38bdf8;--c2:#2563eb"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-mijia-automation</div><div class="si-desc">管理米家极客版（中枢网关）规则与变量：读 / 备份、新建或增量修改、查引用、读执行日志</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#22d3ee;--c2:#0e7490"><svg><use href="#ic-wifi"/></svg></div><div><div class="si-name">ke-vpn</div><div class="si-desc">控制本机 VPN：查状态、连接 / 断开、切地区、测速、出口 IP、分流或全局</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#c08cff;--c2:#7b3fd4"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-launchd</div><div class="si-desc">管理 macOS LaunchAgent：列任务与状态、看日志、启停、立即运行、新建 plist 并加载</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#fb7185;--c2:#be123c"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-permission-doctor</div><div class="si-desc">查 macOS 权限（TCC）状态、触发系统授权弹窗、打开系统设置面板、重置授权</div><span class="si-tag">【自有】</span></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#94a3b8;--c2:#475569"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-macos-desktop-control</div><div class="si-desc">Peekaboo CLI 操控 macOS 桌面原生 App：读屏、点按钮、输入文字、操作菜单和窗口</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#38bdf8;--c2:#2563eb"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-mijia-automation</div><div class="si-desc">管理米家极客版（中枢网关）规则与变量：读 / 备份、新建或增量修改、查引用、读执行日志</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#22d3ee;--c2:#0e7490"><svg><use href="#ic-wifi"/></svg></div><div><div class="si-name">ke-vpn</div><div class="si-desc">控制本机 VPN：查状态、连接 / 断开、切地区、测速、出口 IP、分流或全局</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#c08cff;--c2:#7b3fd4"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-launchd</div><div class="si-desc">管理 macOS LaunchAgent：列任务与状态、看日志、启停、立即运行、新建 plist 并加载</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#fb7185;--c2:#be123c"><svg><use href="#ic-ctrl"/></svg></div><div><div class="si-name">ke-permission-doctor</div><div class="si-desc">查 macOS 权限（TCC）状态、触发系统授权弹窗、打开系统设置面板、重置授权</div></div></div>
       </div>
       <div class="skill-group-title">工程与效率 · 2</div>
       <div class="skill-list-grid">
-        <div class="skill-item"><div class="si-ico" style="--c1:#ffb05e;--c2:#e2632a"><svg><use href="#ic-work"/></svg></div><div><div class="si-name">ke-job-hunt</div><div class="si-desc">求职流水线：贴 JD → 匹配度评分 → 按主档生成定制简历 → 更新求职看板 → 面试准备</div><span class="si-tag">【自有】</span></div></div>
-        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#0f766e"><svg><use href="#ic-book"/></svg></div><div><div class="si-name">ke-pitfalls-curate</div><div class="si-desc">整理本地踩坑台账：去重筛选，归位到 pitfalls 主题文件或对应 Skill 的「常见坑」节</div><span class="si-tag">【自有】</span></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#ffb05e;--c2:#e2632a"><svg><use href="#ic-work"/></svg></div><div><div class="si-name">ke-job-hunt</div><div class="si-desc">求职流水线：贴 JD → 匹配度评分 → 按主档生成定制简历 → 更新求职看板 → 面试准备</div></div></div>
+        <div class="skill-item"><div class="si-ico" style="--c1:#5ee6a8;--c2:#0f766e"><svg><use href="#ic-book"/></svg></div><div><div class="si-name">ke-pitfalls-curate</div><div class="si-desc">整理本地踩坑台账：去重筛选，归位到 pitfalls 主题文件或对应 Skill 的「常见坑」节</div></div></div>
       </div>
-      <p class="tiny" style="margin-top:14px;line-height:1.75">共 14 个自有 Skill（ke- 前缀，2026.12 更新），统一结构：SKILL.md 主文档 + scripts/ + references/ + 配置模板，含触发判定、决策树、验收标准与带日期的迭代记录。</p>
+      </div>
+
+      <div class="sk-pane" data-skpane="eng">
+        <p class="tiny" style="margin:0 0 8px">写进每个 Skill 的 SKILL.md 与 scripts/ 的通用约束，逐项对应岗位的工程化要求：</p>
+        <div class="eng-row"><span class="eng-k">验收标准</span><p>每个 Skill 都有可核对的验收条件——采集：任务 finished 且条目数 &gt; 0、抽查 2–3 条字段非空；剪辑：字幕是默认项</p></div>
+        <div class="eng-row"><span class="eng-k">日志留痕</span><p>analysis.json、原始日志、工作记录留档，产出可追溯</p></div>
+        <div class="eng-row"><span class="eng-k">权限管控</span><p>数据库只读；发送前须截图核对并显式确认；有「账户 - 角色 - 菜单 - 按钮」四级权限设计经验</p></div>
+        <div class="eng-row"><span class="eng-k">成本控制</span><p>本地优先，全程不消耗云端积分、零费用</p></div>
+        <div class="eng-row"><span class="eng-k">合规</span><p>3 次护网行动（内外网隔离、权限最小化、数据脱敏）；视频六维评估含伦理合规维度</p></div>
+      </div>
     </div>
   </section>
 
@@ -1171,7 +1224,7 @@ iframe[src^="https://comment.doubao.link/"],
         <div class="p-ico brand"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAADNklEQVRYCcVXTUhUURT+7sNllrsCJSbKsBblyhYtmrRoV2S7EJ1dZCRYUIGgNDuDggwK2jQj1k7DdmXla1GgEFQLhSwYwqB2099Km9v57n3Xec95ExXNmwNv7r3nnHe+83fvvKuwjnQq3YQGLyPsA1BoN2KNlBn/9kehAK2KgC6IrWmslHxV8AthMyq80Du7elHS14XXFOb/tzkdAi6rpac5Z9NzE72jc1jA87KuDTiBmEmNOwYrADYZ0K2dGQoCXjKDV+pTb/1xpdvSKfz0Zo13yUA7lCJWS9s8AU/XAZxOmGb3oPVx51Lyoz4oTehtTR44QFRqjwela9f1fxCZlEC2Rr1IsNfOgXr58HsHWjYDGzdU+rZrO7BvbyXfcfgO5S1bHKfq2FBV0iwvz94FLo0Ck4/KajR6KwvMvbbP6IWybPGd5Q30AYf2A/OvgIX3QH4KaBOnaTM/WdaXWXUHImqhRYdERkNj5y2z+0hZOCcZWxRAgpM62u1DnXlxWOsKBypL4N8DJq5aA+53oBdYeiIpFQDOSb5kh4Zbu+x6TqLtEaeYmZ5zlsfs3cjbMp4eBvpHLD/0W+lAs4B8/BxSkelysG6U2o6Ni/yT5U09jOpxNXQGyJywfDrosjHUH9sT0RK4hiNAmL59tyumnqnk6CL7Gsic/mFJP4MgsQSO6BQb8+gpxzFjNAOua2l0U6j7XUZYgky3NXBWGo0ZWU/pk9ESsER8WBoXYOidaAaWJXKCr1dekO4mf+aF7QN2+5cfADPjtmNjo52z6+PIZDHITEgedYAgbCRG/OC2VSMQqV+aSMk4cc0scfEKcDNbdmC3bDPKXANaLRv1y2m7inFOydeJ7I0YYi0pefy8LGTtXcRswPAWdFrMHqNl83HOfqItlmtGbLl+CvSrO+AM1niMNmGNweLMy98xCnGCRHiCXd8MaF3kJ9mbRKKNB/kgGVCz8bIEuErf9+TTOCdQxQTgohBKF7AC35O7WhGqNBiVJrHSl3lPNE2olvycQGaTgA0wsgGmOVzXcM0VDRip4YeqZBuD4cspT/cIBVc13paOyVmcglJN/+yQO2M05Gul9AyryJmShxB/AdkJAX7e0gFFAAAAAElFTkSuQmCC" alt="小红书"></div>
         <div>
           <h3>小红书 · 程序员突围手记</h3>
-          <p>工具测评、Skill 拆解、转型笔记（轻量图文）<br>
+          <p class="p-data"><b>149</b> 粉丝 · <b>599</b> 获赞与收藏<br>
              <a class="lnk" href="https://www.xiaohongshu.com/user/profile/6a9eb3830000000013031002" target="_blank" rel="noopener noreferrer">点击直达</a></p>
         </div>
       </div>
@@ -1179,13 +1232,13 @@ iframe[src^="https://comment.doubao.link/"],
         <div class="p-ico brand"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAAB/0lEQVRYCc1Xu0oDQRTd1aCNaKPg4xcErVRsrXz0YiwslGjp56ho4QPyAz46SysRlaBfELWWWGwQ1nMWB29udrMzMm48cMjMzZl77s7e3UzCOI6DbqIUnjyn+ZcQPASXwGuwAr6DLhiE+ABcAC/ALfATbEFPy+xnso7hBjgCroJXIBPaglqu4dphkLmYsw1ZBfQq5TzmtkUYc66R4K62IauAMyhvlNoUMaTicpplzlynUmjGWQU0IVgE04q4RDytiE7m7CXmbEMYHD+ZYB8GO+AaOAkOgD7RQLIaWAX3wKQgU8AEAufgNFgE7mGyAtZ5C3jlRZrDLrlQPpr9LGD7O4CPQjEFtwoLKCtbPm7jYOiZzMncEmX2QIQIb4MBha9m4vlzDPleRM7I9ICI/Zk5PfSFJT0gzQsfcwfywBcSt43kOA9OevaA/j1m80nQmPeO4BayRzohT9/iZ7MDxpymcpxVhNTIcarepoDUhb6CNgXIzn2zMHbS2xTAkwyN6+CmRQFOepsmtPB0kjg3oVN2V7HNLXDN6aT/FwU0Vcm5z67Su0xHlbjBHbhTQf4f0EIl+dWUp64jtbLGo3IVnBNf8AApn2XxlfdhlTuwDz54T52f8JHeLCACl0EeFIsCL5g7nRxIaMq33Cy4C96CH6BvMCdz02MGpGcQdvvfcdffA19c3WRfHuBlVgAAAABJRU5ErkJggg==" alt="B站"></div>
         <div>
           <h3>哔哩哔哩 · 没辙了QAQ</h3>
-          <p>自动化工作流演示、工具链实操、经验复盘<br>
+          <p class="p-data"><b>227</b> 粉丝 · <b>17</b> 条投稿 · <b>10 万</b> 播放 · 单条最高 <b>4.7 万</b><br>
              <a class="lnk" href="https://space.bilibili.com/3546655972395826" target="_blank" rel="noopener noreferrer">点击直达</a></p>
         </div>
       </div>
       <div class="manifesto">
-        <div class="mf-title">内容方向：技术实践记录与交流</div>
-        <p>小红书偏图文：工具测评、Skill 拆解、转型笔记；B站偏视频：自动化工作流演示、工具链实操、经验复盘。更新跟着项目走，自己剪完就发，不追热点、不做营销号；账号定位是记录正在做的事，和关注 Skill / 自动化实践的同行交流。<br><br>下一步：把「选题 → 创作 → 发布 → 复盘」这条链路也沉淀成可复用的 Skill 流程。</p>
+        <div class="mf-title">账号定位：AI 冲击下 10 年程序员的转型真实记录</div>
+        <p>内容以职场转型、求职、副业与 AI 工具实测的真实记录为主。两个账号的视频全部由 <b>ke-video-edit</b> 本地剪辑，配合 <b>ke-video-lens</b> 做复盘评估、<b>ke-video-publish</b> 生成双平台投稿物料。<br><br>前期只把账号当对外窗口，没有系统做选题与数据复盘；现在把「选题 → 创作 → 发布 → 复盘」接入 Skill 流程，正在补选题与数据复盘，并把 AI 沉淀 / Skill 拆解作为新的内容方向。</p>
       </div>
     </div>
   </section>
@@ -1384,8 +1437,8 @@ const APPS = [
   { id:'about',      name:'关于我',     icon:'ic-user',   c1:'#6ea8ff', c2:'#2b5fd0', w:540, h:630 },
   { id:'work',       name:'工作经历',   icon:'ic-work',   c1:'#c08cff', c2:'#7b3fd4', w:560, h:600 },
   { id:'skills',     name:'技能栈',     icon:'ic-code',   c1:'#5ee6a8', c2:'#12a06a', w:680, h:640 },
-  { id:'skillworks', name:'我的 Skill', icon:'ic-zap',    c1:'#ffb05e', c2:'#e2632a', w:620, h:640 },
-  { id:'media',      name:'自媒体',     icon:'ic-media',  c1:'#ff7a9c', c2:'#d63a76', w:480, h:430 },
+  { id:'skillworks', name:'Skill 作品集', icon:'ic-zap', c1:'#ffb05e', c2:'#e2632a', w:620, h:680 },
+  { id:'media',      name:'自媒体',     icon:'ic-media', c1:'#ff7a9c', c2:'#d63a76', w:480, h:520 },
   { id:'contact',    name:'联系方式',   icon:'ic-mail',   c1:'#5ac8f5', c2:'#1878c8', w:460, h:420 }
 ];
 const appById = id => APPS.find(a => a.id === id);
@@ -1482,7 +1535,7 @@ initWindows();
 /* ---------- 窗口状态管理 ---------- */
 let zTop = 100;
 /* 菜单栏左侧应用名跟随当前聚焦的窗口；点桌面空白回到 Finder（原生行为） */
-const MENU_APP_NAME = { finder:'Finder', terminal:'终端', about:'关于我', work:'工作经历', skills:'技能栈', skillworks:'我的 Skill', media:'自媒体', contact:'联系方式', trash:'废纸篓' };
+const MENU_APP_NAME = { finder:'Finder', terminal:'终端', about:'关于我', work:'工作经历', skills:'技能栈', skillworks:'Skill 作品集', media:'自媒体', contact:'联系方式', trash:'废纸篓' };
 function focusedWin(){
   const f = document.querySelector('.window.focused');
   return f && !f.classList.contains('closed') && !f.classList.contains('minimized') ? f : null;
@@ -2206,7 +2259,7 @@ const CMDS = {
     print('柯联威 / lianwei', 'head');
     print('浙江台州人 · 现居长沙 · 浙江工商大学 信息与计算科学');
     print('10 年开发：5 年 .NET（禹芳科技）+ 5 年全栈 / 前端（道纪 → 亚信科技）');
-    print('2025.04 从亚信离职后空窗转型，现求职 AI Agent / Skill 工程师（自媒体方向）。');
+    print('2025.04 从亚信离职后独立开发，现求职 AI Agent / Skill 工程师（自媒体方向）。');
     print('自主设计封装 14 个 ke- 前缀 Skill，覆盖内容生产、通讯设备与 macOS 系统自动化。');
     print('运营小红书「程序员突围手记」与 B站「没辙了QAQ」两个技术账号，早期做过 SEO 优化师。');
     print('带过前端团队，负责过技术选型与面试招聘；广东智家中台（总投资 8000 万）前端核心开发。');
@@ -2231,9 +2284,9 @@ const CMDS = {
     print('    亚信科技湖南有限公司 · 前端高级工程师（2021.11–2025.04）：广东智家中台（总投资 8000 万）');
     print('    前端架构从 0 搭建；浙江铁塔财务系统技术选型与 Vue3 + Vite3 搭建；政企驻场、3 次护网行动。');
     print('    带过前端团队，负责技术选型与面试招聘。');
-    print('[3] 转型阶段 · 空窗期（2025.04–至今）', 'accent');
-    print('    离职后一直空窗（约一年半），全职投入 Skill / Agent 方向：14 个 ke- Skill、Ke Mac 工作台、');
-    print('    小红书 / B站两个技术自媒体账号；2026.12 起正式求职 AI Agent / Skill 工程师（自媒体方向）。');
+    print('[3] 转型阶段 · 独立开发（2025.04–至今）', 'accent');
+    print('    离职后独立开发 1 年 8 个月，全职投入 Skill / Agent 方向：14 个 ke- Skill、Ke Mac 工作台、');
+    print('    小红书 / B站两个个人内容账号；2026.12 起正式求职 AI Agent / Skill 工程师（自媒体方向）。');
   },
   contact(){
     print('联系方式 / Contact', 'head');
@@ -2241,7 +2294,7 @@ const CMDS = {
     print('  微信    kelianwei001');
     print('  手机    18768120156');
     print('  城市    湖南长沙 · 雨花区');
-    print('  状态    离职 · 可随时到岗（2025.04 起空窗转型）');
+    print('  状态    离职 · 可随时到岗（2025.04 起独立开发）');
     print('  意向    AI Agent / Skill 工程师（自媒体方向）—— 输入 hire 查看详情', 'accent');
     print('更多见「联系方式」窗口；自媒体主页输入 social 查看。', 'dim');
   },
@@ -2249,25 +2302,25 @@ const CMDS = {
     print('自媒体账号 / Social', 'head');
     printHTML('  小红书  程序员突围手记  <a href="https://www.xiaohongshu.com/user/profile/6a9eb3830000000013031002" target="_blank" rel="noopener noreferrer">xiaohongshu.com/user/profile/6a9eb3830000000013031002</a>');
     printHTML('  B站     没辙了QAQ (UID 3546655972395826)  <a href="https://space.bilibili.com/3546655972395826" target="_blank" rel="noopener noreferrer">space.bilibili.com/3546655972395826</a>');
-    print('内容方向：工具测评、Skill 拆解、自动化工作流演示、转型笔记。', 'dim');
-    print('账号定位：记录正在做的事，和关注 Skill / 自动化实践的同行交流。', 'dim');
+    print('内容方向：职场转型、求职、副业与 AI 工具实测真实记录。', 'dim');
+    print('账号定位：AI 冲击下 10 年程序员的转型真实记录（视频全部由 ke-video-edit 剪辑）。', 'dim');
   },
   story(){
     print('一段自述 / story', 'head');
     print('浙江台州人，在杭州念了 4 年大学，读信息与计算科学——数学与计算机交叉学科；');
     print('毕业后先做过 SEO 优化师，2015.11 转入开发，做 .NET 到 2021.04（禹芳科技 → 道纪全栈）。');
     print('2019 年从道纪起步做前端，2021.11 加入亚信科技，在总投资 8000 万的广东智家中台做前端核心开发。', 'info');
-    print('2025.04 从亚信离职后一直空窗，把时间都花在 Skill / Agent 上：');
+    print('2025.04 从亚信离职后独立开发 1 年 8 个月，把时间都花在 Skill / Agent 上：');
     print('封装了 14 个 ke- 前缀 Skill（剪辑、视频总结、投稿物料、采集、微信、邮件、安卓、macOS 自动化），', 'dim');
-    print('做了一个 SwiftUI 本地工作台 Ke Mac 工作台，同时运营小红书和 B站两个技术账号。', 'dim');
+    print('做了一个 SwiftUI 本地工作台 Ke Mac 工作台，同时运营小红书和 B站两个个人内容账号。', 'dim');
     print('当前方向：AI Agent / Skill 工程（自媒体方向），2026.12 起正式求职。', 'accent');
   },
   hire(){
     print('求职意向 / hire', 'head');
     print('  方向    AI Agent / Skill 工程师（自媒体方向）');
-    print('  现状    离职 · 可随时到岗（2025.04 起空窗转型，约一年半）');
+    print('  现状    离职 · 可随时到岗（2025.04 起独立开发，1 年 8 个月）');
     print('  城市    长沙');
-    print('  能带来   10 年开发底子 + 14 个自有 Skill 的工程化实践 + 2 个技术自媒体账号');
+    print('  能带来   10 年开发底子 + 14 个自有 Skill 的工程化实践 + 2 个个人内容账号');
     print('  偏好    本地优先 / 零或低成本 / 数据不出本机');
     print('联系：contact · 账号：social · 完整自述：story', 'dim');
   },
@@ -2360,6 +2413,20 @@ if (isMobile()) document.querySelectorAll('.window').forEach(w => w.classList.re
 /* 能力仪表盘：点击轴行打开对应窗口 */
 document.querySelectorAll('.window[data-app="skills"] .ax').forEach(el => {
   el.addEventListener('click', () => openApp(el.dataset.open));
+});
+/* Skill 作品集：主导 Demo / 全部 Skill / 工程化·合规 分段切换 */
+document.querySelectorAll('.window[data-app="skillworks"] .sk-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const w = btn.closest('.window'), key = btn.dataset.sktab;
+    w.querySelectorAll('.sk-tab').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    w.querySelectorAll('.sk-pane').forEach(pane => pane.classList.toggle('active', pane.dataset.skpane === key));
+    const body = w.querySelector('.win-body');
+    if (body) body.scrollTop = 0;
+  });
 });
 </script>
 <script id="ke-doubao-page-links">
