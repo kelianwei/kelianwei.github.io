@@ -375,22 +375,29 @@ b,strong{color:var(--text);font-weight:600}
 .tl-badge{font-size:10.5px;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.09);color:var(--muted)}
 .tl-item p{font-size:12.8px;color:#c9c9d2;margin-bottom:6px}
 .tl-note{font-size:11.5px;color:var(--muted-2);border-left:2px solid var(--stroke);padding-left:9px;line-height:1.65}
-/* 能力仪表盘：2x2 柱状图卡片 */
-.bar-chart{display:flex;align-items:flex-end;gap:6px;height:58px;padding:6px 2px 0;border-bottom:1px solid var(--stroke-soft);margin:4px 0}
-.bar-chart i{flex:1;max-width:20px;min-width:8px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--dc,var(--accent)),rgba(10,132,255,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
-.bar-x{font-size:10px;color:var(--muted-2);text-align:center;margin-bottom:8px}
-/* 技能卡片网格 */
-.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.panel{
-  background:var(--card);border:1px solid var(--stroke-soft);border-radius:10px;padding:14px;
-}
-.panel h3{margin:0 0 10px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
-.panel h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.panel:nth-child(2) h3 .dot{background:#bf82ff}
-.panel:nth-child(3) h3 .dot{background:var(--green)}
-.panel:nth-child(4) h3 .dot{background:#ff9f5a}
-.panel .skill-list{display:flex;flex-wrap:wrap;gap:6px}
-.skill-list span{font-size:11.5px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.07);color:#dddde6}
+/* 能力仪表盘：雷达 + 六轴清单 */
+.dash{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:stretch}
+.radar-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--stroke-soft);border-radius:12px;padding:10px 10px 12px}
+.radar{display:block;width:100%;height:auto}
+.radar .rd-grid{fill:none;stroke:var(--stroke-soft);stroke-width:1}
+.radar .rd-spoke{stroke:var(--stroke-soft);stroke-width:1}
+.radar .rd-area{fill:rgba(10,132,255,.24);stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round}
+.radar .rd-dot{fill:var(--accent)}
+.radar .rd-label{fill:var(--muted);font-size:10.5px;font-weight:500}
+.axes{display:flex;flex-direction:column;gap:5px}
+.ax{position:relative;display:block;width:100%;text-align:left;border-radius:10px;padding:6px 22px 6px 11px;background:var(--card);border:1px solid var(--stroke-soft);color:inherit;font:inherit;cursor:pointer;transition:border-color .18s,background .18s}
+.ax:hover,.ax:focus-visible{border-color:rgba(10,132,255,.5);background:rgba(10,132,255,.09);outline:none}
+.ax-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;line-height:1.5}
+.ax-name{font-size:12.5px;font-weight:600;color:var(--text)}
+.ax-score{font-size:11px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.ax-metric{font-size:10.5px;color:var(--muted-2)}
+.ax-tags{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:4px}
+.ax-tags i{font-style:normal;font-size:10px;line-height:1.45;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);color:#d6d6de;white-space:nowrap}
+.ax-go{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:15px;line-height:1;color:var(--muted-2);opacity:.65}
+.ax:hover .ax-go,.ax:focus-visible .ax-go{color:var(--accent);opacity:1}
+.dash-scale{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;margin-top:4px;font-size:10px;line-height:1.6;color:var(--muted-2)}
+.dash-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
+.dash-badges span{font-size:10px;line-height:1.5;padding:1px 8px;border-radius:20px;border:1px solid var(--stroke);color:var(--muted)}
 /* Skill 作品卡片 */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .skill-card{
@@ -713,7 +720,7 @@ body.light .contact-row .v{color:#0066cc}
 body.light .hero .sub b{color:#0066cc!important}
 body.light .win-body{color:var(--body-text)}
 body.light .tl-item p{color:var(--body-text-2)}
-body.light .skill-list span{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.07);color:#3a3a42}
+body.light .ax-tags i{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.07);color:#3a3a42}
 body.light .tl-badge{background:rgba(0,0,0,.06);color:var(--muted)}
 body.light .dock-sep{background:rgba(0,0,0,.18)}
 body.light .notice{color:var(--muted)}
@@ -955,6 +962,7 @@ iframe[src^="https://comment.doubao.link/"],
       <p class="tiny" style="line-height:1.8;margin-bottom:12px">
         <b>内容生产链路</b>：ke-video-edit（本地口播剪辑）→ ke-video-lens（视频总结 + 六维质量评估）→ ke-video-publish（B站 / 小红书投稿物料包）<br>
         <b>系统与效率</b>：ke-media-crawler-ops（配置驱动采集）、ke-macos-desktop-control / ke-mijia-automation / ke-vpn / ke-launchd（macOS 自动化）、ke-job-hunt（求职流水线）<br>
+        <b>自研 App</b>：Ke Mac 工作台（SwiftUI 本地工作台）、本地模型对话（Ollama + OpenAI 兼容多模型 · 流式对话 · Function Calling 工具循环）<br>
         完整 14 个见桌面「我的 Skill」窗口；每个 Skill 均为「SKILL.md + scripts/ + references/ + 验收标准」结构。
       </p>
       <div class="h-section">代表项目</div>
@@ -1020,30 +1028,70 @@ iframe[src^="https://comment.doubao.link/"],
     </div>
     <div class="win-body">
       <div class="h-section">能力仪表盘</div>
-      <div class="grid-2">
-        <div class="panel" style="--dc:#ffb05e">
-          <h3>Skill</h3>
-          <div class="bar-chart"><i style="height:45%"></i><i style="height:68%"></i><i style="height:82%"></i><i style="height:60%"></i><i style="height:92%"></i><i style="height:75%"></i></div>
-          <div class="bar-x"><!-- X轴内容：用户后续补充 -->X轴内容待补充</div>
-          <div class="skill-list"><span>Skill 设计</span><span>MCP 工具链</span><span>Python</span><span>Scrapy</span><span>浏览器自动化</span><span>本地 OCR</span></div>
+      <div class="dash">
+        <div class="radar-wrap">
+          <svg class="radar" viewBox="0 0 300 286" role="img" aria-label="能力雷达图：Skill·Agent 4、自动化 4、后端 4、前端 5、内容 3、交付 4">
+            <polygon class="rd-grid" points="150.0,123.6 165.9,132.8 165.9,151.2 150.0,160.4 134.1,151.2 134.1,132.8"/>
+            <polygon class="rd-grid" points="150.0,105.2 181.9,123.6 181.9,160.4 150.0,178.8 118.1,160.4 118.1,123.6"/>
+            <polygon class="rd-grid" points="150.0,86.8 197.8,114.4 197.8,169.6 150.0,197.2 102.2,169.6 102.2,114.4"/>
+            <polygon class="rd-grid" points="150.0,68.4 213.7,105.2 213.7,178.8 150.0,215.6 86.3,178.8 86.3,105.2"/>
+            <polygon class="rd-grid" points="150.0,50.0 229.7,96.0 229.7,188.0 150.0,234.0 70.3,188.0 70.3,96.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="150.0" y2="50.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="229.7" y2="96.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="229.7" y2="188.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="150.0" y2="234.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="70.3" y2="188.0"/>
+            <line class="rd-spoke" x1="150" y1="142" x2="70.3" y2="96.0"/>
+            <polygon class="rd-area" points="150.0,68.4 213.7,105.2 213.7,178.8 150.0,234.0 102.2,169.6 86.3,105.2"/>
+            <circle class="rd-dot" cx="150.0" cy="68.4" r="2.6"/>
+            <circle class="rd-dot" cx="213.7" cy="105.2" r="2.6"/>
+            <circle class="rd-dot" cx="213.7" cy="178.8" r="2.6"/>
+            <circle class="rd-dot" cx="150.0" cy="234.0" r="2.6"/>
+            <circle class="rd-dot" cx="102.2" cy="169.6" r="2.6"/>
+            <circle class="rd-dot" cx="86.3" cy="105.2" r="2.6"/>
+            <text class="rd-label" x="150" y="24" text-anchor="middle">Skill·Agent</text>
+            <text class="rd-label" x="250" y="88" text-anchor="start">自动化</text>
+            <text class="rd-label" x="250" y="204" text-anchor="start">后端</text>
+            <text class="rd-label" x="150" y="268" text-anchor="middle">前端</text>
+            <text class="rd-label" x="50" y="204" text-anchor="end">内容</text>
+            <text class="rd-label" x="50" y="88" text-anchor="end">交付</text>
+          </svg>
+          <div class="dash-scale">
+            <span>5 主导架构 / 带团队</span><span>4 独立交付</span><span>3 熟练使用</span><span>2 了解</span>
+          </div>
+          <div class="dash-badges"><span>软考中级（软件设计师）</span><span>CET-4</span><span>全国计算机二级</span><span>C1</span></div>
         </div>
-        <div class="panel" style="--dc:#bf82ff">
-          <h3>其他</h3>
-          <div class="bar-chart"><i style="height:58%"></i><i style="height:42%"></i><i style="height:70%"></i><i style="height:50%"></i></div>
-          <div class="bar-x"><!-- X轴内容：用户后续补充 -->X轴内容待补充</div>
-          <div class="skill-list"><span>软考中级</span><span>项目管理</span><span>驻场沟通</span><span>C1 驾照</span></div>
-        </div>
-        <div class="panel" style="--dc:#5ee6a8">
-          <h3>后端</h3>
-          <div class="bar-chart"><i style="height:88%"></i><i style="height:76%"></i><i style="height:82%"></i><i style="height:68%"></i><i style="height:74%"></i></div>
-          <div class="bar-x"><!-- X轴内容：用户后续补充 -->X轴内容待补充</div>
-          <div class="skill-list"><span>C#</span><span>.NET</span><span>WebAPI</span><span>SQL Server</span><span>MySQL</span><span>数据库设计</span><span>索引优化</span></div>
-        </div>
-        <div class="panel" style="--dc:#5ac8f5">
-          <h3>前端</h3>
-          <div class="bar-chart"><i style="height:92%"></i><i style="height:88%"></i><i style="height:84%"></i><i style="height:90%"></i><i style="height:78%"></i><i style="height:86%"></i></div>
-          <div class="bar-x"><!-- X轴内容：用户后续补充 -->X轴内容待补充</div>
-          <div class="skill-list"><span>HTML5</span><span>CSS3</span><span>JavaScript</span><span>TypeScript</span><span>Vue</span><span>React</span><span>SEO 优化</span><span>前端性能</span></div>
+        <div class="axes">
+          <button type="button" class="ax" data-open="skillworks" title="打开「我的 Skill」">
+            <span class="ax-head"><b class="ax-name">Skill·Agent 工程</b><span class="ax-score">4</span><span class="ax-metric">1.5 年 · 14 个 Skill · 2 个自研 App</span></span>
+            <span class="ax-tags"><i>Skill 设计</i><i>MCP 工具链</i><i>多模型接入</i><i>流式输出</i><i>Function Calling</i><i>评测与验收</i></span>
+            <span class="ax-go">›</span>
+          </button>
+          <button type="button" class="ax" data-open="skillworks" title="打开「我的 Skill」">
+            <span class="ax-head"><b class="ax-name">系统与设备自动化</b><span class="ax-score">4</span><span class="ax-metric">8 个 Skill</span></span>
+            <span class="ax-tags"><i>macOS 桌面控制</i><i>安卓 ADB + OCR</i><i>微信 / 邮件自动化</i><i>米家极客版</i><i>launchd / VPN / 权限</i><i>浏览器自动化</i></span>
+            <span class="ax-go">›</span>
+          </button>
+          <button type="button" class="ax" data-open="work" title="打开「工作经历」">
+            <span class="ax-head"><b class="ax-name">后端 / API 与数据</b><span class="ax-score">4</span><span class="ax-metric">5 年 · 2 套数据库</span></span>
+            <span class="ax-tags"><i>Python / FastAPI</i><i>.NET / C#</i><i>WebAPI / RESTful</i><i>系统集成</i><i>SQL Server / MySQL</i><i>索引优化</i></span>
+            <span class="ax-go">›</span>
+          </button>
+          <button type="button" class="ax" data-open="work" title="打开「工作经历」">
+            <span class="ax-head"><b class="ax-name">前端 / 交互与可视化</b><span class="ax-score">5</span><span class="ax-metric">5 年 · 2 套 0→1 架构 · 带团队</span></span>
+            <span class="ax-tags"><i>Vue 2/3 · React</i><i>TypeScript</i><i>流式对话界面</i><i>ECharts</i><i>前端架构 0→1</i><i>动态表单 / 权限路由</i><i>SwiftUI 桌面端</i></span>
+            <span class="ax-go">›</span>
+          </button>
+          <button type="button" class="ax" data-open="media" title="打开「自媒体」">
+            <span class="ax-head"><b class="ax-name">内容生产与采集</b><span class="ax-score">3</span><span class="ax-metric">4 个 Skill · 2 个账号</span></span>
+            <span class="ax-tags"><i>口播剪辑流水线</i><i>六维视频评估</i><i>投稿物料包</i><i>Scrapy 配置驱动采集</i><i>小红书 / B站</i></span>
+            <span class="ax-go">›</span>
+          </button>
+          <button type="button" class="ax" data-open="work" title="打开「工作经历」">
+            <span class="ax-head"><b class="ax-name">工程交付与协作</b><span class="ax-score">4</span><span class="ax-metric">10 年 · 带团队 · 3 次护网</span></span>
+            <span class="ax-tags"><i>技术选型</i><i>带团队 / 面试招聘</i><i>政企驻场</i><i>安全合规 · 3 次护网</i><i>文档与规范</i></span>
+            <span class="ax-go">›</span>
+          </button>
         </div>
       </div>
     </div>
@@ -1335,7 +1383,7 @@ const APPS = [
   { id:'terminal',   name:'终端',       icon:'ic-term',   c1:'#5b5b68', c2:'#1c1c22', w:600, h:380 },
   { id:'about',      name:'关于我',     icon:'ic-user',   c1:'#6ea8ff', c2:'#2b5fd0', w:540, h:630 },
   { id:'work',       name:'工作经历',   icon:'ic-work',   c1:'#c08cff', c2:'#7b3fd4', w:560, h:600 },
-  { id:'skills',     name:'技能栈',     icon:'ic-code',   c1:'#5ee6a8', c2:'#12a06a', w:620, h:560 },
+  { id:'skills',     name:'技能栈',     icon:'ic-code',   c1:'#5ee6a8', c2:'#12a06a', w:680, h:640 },
   { id:'skillworks', name:'我的 Skill', icon:'ic-zap',    c1:'#ffb05e', c2:'#e2632a', w:620, h:640 },
   { id:'media',      name:'自媒体',     icon:'ic-media',  c1:'#ff7a9c', c2:'#d63a76', w:480, h:430 },
   { id:'contact',    name:'联系方式',   icon:'ic-mail',   c1:'#5ac8f5', c2:'#1878c8', w:460, h:420 }
@@ -2309,6 +2357,10 @@ openApp('finder');
 if (!isMobile()) openApp('about');
 /* 移动端：所有窗口以卡片形式展示，无需打开动画 */
 if (isMobile()) document.querySelectorAll('.window').forEach(w => w.classList.remove('focused'));
+/* 能力仪表盘：点击轴行打开对应窗口 */
+document.querySelectorAll('.window[data-app="skills"] .ax').forEach(el => {
+  el.addEventListener('click', () => openApp(el.dataset.open));
+});
 </script>
 <script id="ke-doubao-page-links">
 (function(){
