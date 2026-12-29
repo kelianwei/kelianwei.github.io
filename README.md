@@ -64,7 +64,7 @@ index.html       工作台主页（HTML + 内联 CSS / JS）
 skills.html      技能图鉴（HTML + 内联 CSS / JS）
 local-chat.html  本地模型对话介绍页（HTML + 内联 CSS / JS）
 resume/          互动简历页
-assets/          截图与图标（WebP，约 3.5 MB）
+assets/          截图与图标（WebP，约 3.2 MB）
 sync.sh          一键同步：推送 GitHub Pages + 覆盖部署 4 个豆包 Link
 README.md
 ```
