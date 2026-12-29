@@ -1,6 +1,6 @@
-# Ke Mac 工作台 · 产品站
+# Ke Hub · 产品站
 
-[Ke Mac 工作台](https://github.com/kelianwei) 的产品介绍站，Apple 产品页风格，纯静态、零外部依赖（系统字体 + 本地截图资源），直接托管在 GitHub Pages：
+[Ke Hub](https://github.com/kelianwei) 的产品介绍站，Apple 产品页风格，纯静态、零外部依赖（系统字体 + 本地截图资源），直接托管在 GitHub Pages：
 
 **https://kelianwei.github.io/**
 
@@ -27,7 +27,7 @@
 ## 特点
 
 - **单文件页面**：每个 `.html` 内联全部 CSS / JS，无构建步骤、无 CDN 请求；站内各页互相链接。
-- **真实截图**：`assets/` 下 33 张 WebP 均来自本机运行中的 Ke Mac 工作台 v2.0 与本地模型对话 v1.0，未做合成或重绘。
+- **真实截图**：`assets/` 下 33 张 WebP 均来自本机运行中的 Ke Hub v2.0 与本地模型对话 v1.0，未做合成或重绘。
 - **站内导航**：顶部导航分成两组——3 个平级页面（工作台首页 / 技能图鉴 / 本地模型对话）是独立的分段控件，右侧文字链接只是本页目录（页内锚点）。互动简历是完全独立的页面：不进任何导航栏，三张主体页也不放任何入口（页脚也没有），只能直接访问 URL；简历页菜单栏同样不放站点入口。
 - **多语言**：三张主体页（主页 / 技能图鉴 / 本地模型对话）支持中 / 日 / 英三语切换（导航栏右侧的「中 EN 日」胶囊，`?lang=zh/en/ja`，**默认中文**，用户手动切换后用 localStorage 记忆）；互动简历只保留中文。各页带 `translate=no` + `notranslate`，避免浏览器自带机翻覆盖手动切换。
 - **交互**：滚动揭示、数字滚动、滚动高亮导航、点击截图灯箱放大、移动端汉堡菜单；尊重 `prefers-reduced-motion`。
@@ -52,7 +52,7 @@ python3 -m http.server 8899
 
 | 页面 | 源文件 | 豆包 Link 地址 | app_id |
 | --- | --- | --- | --- |
-| Ke Mac 工作台首页 | `index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2 | `app_17mm952kne2` |
+| Ke Hub首页 | `index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2 | `app_17mm952kne2` |
 | 技能图鉴 | `skills.html` | https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc | `app_17mngqksgrc` |
 | 本地模型对话 | `local-chat.html` | https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg | `app_17mn5ahr9pg` |
 | 互动简历 | `resume/index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8 | `app_17mma9jx1u8` |
@@ -71,6 +71,6 @@ README.md
 
 ## 说明
 
-页面中所有界面截图与数字均来自真实运行的 Ke Mac 工作台与本地模型对话（macOS 原生应用，SwiftUI + Swift 6）。界面里的数值是截图当时的真实状态。
+页面中所有界面截图与数字均来自真实运行的 Ke Hub与本地模型对话（macOS 原生应用，SwiftUI + Swift 6）。界面里的数值是截图当时的真实状态。
 
 © 2026 柯联威
