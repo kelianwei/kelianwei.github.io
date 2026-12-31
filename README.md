@@ -19,15 +19,15 @@
 
 | 页面 | 内容 |
 | --- | --- |
-| `index.html` | 工作台主页：Hero、数据条、AI 沉淀、内容创作、系统管理、菜单栏与自动化、工程实现、模块规格 |
-| `skills.html` | 技能图鉴：12 个 ke-* 自研技能逐项拆解，含技能中心截图、自然语言用法、执行链路、技术栈与边界，附技术栈总览与 12 行速查表 |
+| `index.html` | 工作台主页：Hero、数据条、AI 协作、内容创作、系统管理、菜单栏与自动化、个人、工程实现、12 入口 / 18 模块规格 |
+| `skills.html` | 技能图鉴：12 个 ke-* 自研技能逐项拆解，含共享仓库 → 技能中心截图、触发方式、执行链路、技术栈与边界，附技术栈总览与 12 行速查表 |
 | `local-chat.html` | 本地模型对话：独立 macOS 聊天工具介绍，含本地 / 云端对话、Agent 工具与确认卡片、Ollama 模型管理与配置、云端服务商、工程实现与规格表 |
 | `resume/index.html` | macOS 桌面风格互动简历（独立页面，所有其他页面均不放链接、不进导航；`noindex`） |
 
 ## 特点
 
 - **单文件页面**：每个 `.html` 内联全部 CSS / JS，无构建步骤、无 CDN 请求；站内各页互相链接。
-- **真实截图**：`assets/` 下 33 张 WebP 均来自本机运行中的 Ke Hub v2.0 与本地模型对话 v1.0，未做合成或重绘。
+- **真实截图**：`assets/` 下 32 张 WebP 均来自本机运行中的 Ke Hub 与本地模型对话 v1.0，未做合成或重绘。
 - **站内导航**：顶部导航分成两组——3 个平级页面（工作台首页 / 技能图鉴 / 本地模型对话）是独立的分段控件，右侧文字链接只是本页目录（页内锚点）。互动简历是完全独立的页面：不进任何导航栏，三张主体页也不放任何入口（页脚也没有），只能直接访问 URL；简历页菜单栏同样不放站点入口。
 - **多语言**：三张主体页（主页 / 技能图鉴 / 本地模型对话）支持中 / 日 / 英三语切换（导航栏右侧的「中 EN 日」胶囊，`?lang=zh/en/ja`，**默认中文**，用户手动切换后用 localStorage 记忆）；互动简历只保留中文。各页带 `translate=no` + `notranslate`，避免浏览器自带机翻覆盖手动切换。
 - **交互**：滚动揭示、数字滚动、滚动高亮导航、点击截图灯箱放大、移动端汉堡菜单；尊重 `prefers-reduced-motion`。
@@ -50,6 +50,8 @@ python3 -m http.server 8899
 
 脚本会先提交并推送到 GitHub Pages，再把 4 个页面覆盖部署到已有的豆包 Link 应用，并等待发布完成。
 
+每天 04:00 由本机 LaunchAgent「产品站介绍页自动更新」（`com.kelianwei.ke-site-refresh`）自动调豆包 CLI 核对 AI共享仓库的最新状态，更新 `index.html`、`skills.html`，有实质改动时自动执行 `./sync.sh`。脚本在 AI共享仓库 `code/ke-hub/scripts/site_refresh_daily.py`（安装 `site_refresh_install.sh`），日志 `~/Library/Application Support/KeHub/site-refresh/refresh.log`。
+
 | 页面 | 源文件 | 豆包 Link 地址 | app_id |
 | --- | --- | --- | --- |
 | Ke Hub首页 | `index.html` | https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2 | `app_17mm952kne2` |
@@ -64,7 +66,7 @@ index.html       工作台主页（HTML + 内联 CSS / JS）
 skills.html      技能图鉴（HTML + 内联 CSS / JS）
 local-chat.html  本地模型对话介绍页（HTML + 内联 CSS / JS）
 resume/          互动简历页
-assets/          截图与图标（WebP，约 2.9 MB）
+assets/          截图与图标（WebP，约 2.7 MB）
 sync.sh          一键同步：推送 GitHub Pages + 覆盖部署 4 个豆包 Link
 README.md
 ```
