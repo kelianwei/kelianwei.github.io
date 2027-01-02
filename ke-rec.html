@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no" class="notranslate">
+<head>
+<meta name="google" content="notranslate">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ke Rec — 整屏、麦克风和电脑声音，一键录成 mp4</title>
+<meta name="description" content="Ke Rec 是一个 macOS 菜单栏录屏小工具：ScreenCaptureKit 录整屏 30 fps H.264 mp4，系统声音与麦克风默认混成一条 AAC 48 kHz 立体声音轨；⌥⌘R 起停，面板选屏幕与麦克风；9 个 Swift 文件、1,472 行，零第三方依赖。">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Ke Rec — 整屏、麦克风和电脑声音，一键录成 mp4">
+<meta property="og:description" content="菜单栏录屏 · ⌥⌘R 起停 · ScreenCaptureKit · 30 fps H.264 mp4 · 9 个 Swift 文件、1,472 行">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://kelianwei.github.io/ke-rec.html">
+<link rel="icon" type="image/webp" href="assets/kr-icon.webp">
+<link rel="apple-touch-icon" href="assets/kr-icon.webp">
+<style>
+/* ============================================================
+   变量与基础
+   ============================================================ */
+:root{
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --line:rgba(0,0,0,.1);
+  --line-2:rgba(0,0,0,.06);
+  --bg:#ffffff;
+  --bg-alt:#f5f5f7;
+  --bg-dark:#000000;
+  --card-dark:#101013;
+  --accent:#5856f5;
+  --accent-2:#8b5cf6;
+  --accent-3:#ec4899;
+  --grad:linear-gradient(120deg,#4f46e5 0%,#8b5cf6 52%,#ec4899 100%);
+  --grad-soft:linear-gradient(120deg,#6d6af8 0%,#a78bfa 52%,#f472b6 100%);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+  font-feature-settings:"tnum" 0;
+}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+section{scroll-margin-top:56px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* ============================================================
+   导航
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:48px;
+  background:rgba(251,251,253,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.nav-inner{max-width:1120px;margin:0 auto;height:100%;padding:0 22px;display:flex;align-items:center;gap:16px}
+.nav-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.nav-brand img{width:21px;height:21px;border-radius:6px}
+.nav-menu{display:flex;align-items:center;gap:16px;flex:1;min-width:0;margin-left:2px}
+/* 面包屑下拉：全站统一的站点导航（首页 / Skill / 软件） */
+.crumbs{display:flex;align-items:center;gap:0;white-space:nowrap;position:relative;min-width:0}
+.crumb{position:relative}
+.crumb-btn{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:8px;font-family:inherit;font-size:12.5px;line-height:1.45;color:rgba(0,0,0,.62);cursor:pointer;transition:background .15s,color .15s}
+.crumb-btn:hover{color:var(--ink);background:rgba(0,0,0,.055)}
+.crumb-btn[aria-expanded="true"]{color:var(--ink);background:rgba(0,0,0,.08)}
+.crumb-btn.is-cur{color:var(--ink);font-weight:600}
+.crumb-cv{flex:none;width:9px;height:9px;opacity:.5;transition:transform .18s}
+.crumb-btn[aria-expanded="true"] .crumb-cv{transform:rotate(180deg)}
+.crumb-sep{color:rgba(0,0,0,.24);font-size:11px;padding:0 1px;user-select:none}
+.crumb-pop{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:250px;max-width:340px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06);padding:6px;z-index:90;max-height:min(74vh,560px);overflow:auto}
+.crumb.is-open .crumb-pop{display:block}
+.crumb-pop.crumb-pop-wide{grid-template-columns:1fr 1fr;gap:0 6px;width:560px;max-width:none}
+.crumb.is-open .crumb-pop.crumb-pop-wide{display:grid}
+.crumb-col{display:flex;flex-direction:column;gap:1px;min-width:0}
+.crumb-gt{font-size:11px;font-weight:600;color:var(--ink-3);padding:7px 10px 3px;letter-spacing:.02em}
+.crumb-item{display:block;padding:6px 10px 7px;border-radius:9px}
+.crumb-item:hover{background:rgba(0,0,0,.05)}
+.crumb-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.crumb-item small{display:block;font-size:11px;color:var(--ink-2);line-height:1.4;margin-top:1px;white-space:normal}
+.crumb-item.is-cur b::after{content:"✓";font-size:10.5px;color:var(--accent);font-weight:700}
+/* 本页目录：只放页内锚点 */
+.nav-links{display:flex;align-items:center;gap:22px;margin-left:auto}
+.nav-links a{font-size:12px;color:rgba(0,0,0,.66);transition:color .2s;white-space:nowrap}
+.nav-links a:hover{color:var(--accent)}
+.nav-links a.active{color:var(--accent);font-weight:600}
+.nav-links a.nav-cta{
+  border:1px solid rgba(0,0,0,.28);border-radius:980px;padding:3px 12px 4px;
+  transition:all .2s;
+}
+.nav-links a.nav-cta:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-toggle{
+  display:none;margin-left:auto;width:34px;height:34px;border:0;background:transparent;
+  cursor:pointer;align-items:center;justify-content:center;border-radius:8px;
+}
+.nav-toggle span{display:block;width:17px;height:1.5px;background:var(--ink);position:relative}
+.nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:17px;height:1.5px;background:var(--ink);transition:transform .25s}
+.nav-toggle span::before{top:-5.5px}
+.nav-toggle span::after{top:5.5px}
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero{position:relative;padding:112px 0 0;text-align:center;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;left:50%;top:-260px;width:1500px;height:1100px;transform:translateX(-50%);
+  background:
+    radial-gradient(520px 360px at 28% 34%,rgba(88,86,245,.20),transparent 68%),
+    radial-gradient(520px 360px at 72% 28%,rgba(236,72,153,.15),transparent 68%),
+    radial-gradient(640px 420px at 50% 58%,rgba(56,189,248,.13),transparent 70%);
+  filter:blur(24px);pointer-events:none;z-index:-1;
+}
+.hero-icon{
+  width:88px;height:88px;border-radius:21px;margin:0 auto 22px;
+  box-shadow:0 22px 50px -12px rgba(88,86,245,.45),0 4px 12px rgba(0,0,0,.12);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--accent);
+  background:rgba(88,86,245,.08);border:1px solid rgba(88,86,245,.18);
+  padding:6px 14px;border-radius:980px;margin-bottom:22px;
+}
+.hero-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1{
+  margin:0;font-size:clamp(48px,8vw,104px);line-height:1.02;font-weight:700;
+  letter-spacing:-.045em;
+}
+.hero .tagline{
+  margin:18px auto 0;max-width:1020px;padding:0 20px;
+  font-size:clamp(21px,2.9vw,38px);line-height:1.18;font-weight:600;letter-spacing:-.03em;
+}
+.hero .tagline em{
+  font-style:normal;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{
+  margin:18px auto 0;max-width:820px;padding:0 24px;
+  font-size:clamp(16px,1.5vw,19px);line-height:1.62;color:var(--ink-2);
+}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:28px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--grad);color:#fff;font-size:16px;font-weight:600;
+  padding:12px 26px;border-radius:980px;
+  box-shadow:0 12px 30px -8px rgba(88,86,245,.55);
+  transition:transform .25s var(--ease),box-shadow .25s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(88,86,245,.65)}
+.link-more{color:var(--accent);font-size:16px;font-weight:500}
+.link-more:hover{text-decoration:underline}
+.hero-back{display:inline-block;margin-top:18px;font-size:13.5px;color:var(--ink-3);transition:color .2s}
+.hero-back:hover{color:var(--accent)}
+.hero-shot{margin:48px auto 0;max-width:1220px;padding:0 24px;position:relative}
+.hero-shot .glow{
+  position:absolute;left:12%;right:12%;bottom:-6%;height:55%;border-radius:50%;
+  background:linear-gradient(90deg,rgba(88,86,245,.35),rgba(236,72,153,.3));
+  filter:blur(80px);z-index:-1;opacity:.55;
+}
+.shot{
+  display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;
+  border-radius:16px;overflow:hidden;position:relative;
+  box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 24px -6px rgba(0,0,0,.12),0 42px 90px -22px rgba(0,0,0,.32);
+  transition:transform .5s var(--ease),box-shadow .5s;
+  text-align:left;
+}
+.hero-shot .shot{transform-origin:50% 100%}
+.hero-shot .shot:hover{transform:translateY(-3px)}
+.shot:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.hero-caption{
+  margin:22px auto 0;font-size:14px;color:var(--ink-3);text-align:center;padding:0 24px;
+}
+.hero-caption b{color:var(--ink-2);font-weight:600}
+.scroll-cue{
+  display:flex;flex-direction:column;align-items:center;gap:4px;margin:26px auto 0;
+  font-size:12px;color:var(--ink-3);letter-spacing:.08em;
+}
+.scroll-cue svg{animation:bounce 2.2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(5px);opacity:1}}
+
+/* ============================================================
+   数据条
+   ============================================================ */
+.stats{background:var(--bg-alt);padding:74px 0 70px;margin-top:90px}
+.stats-grid{
+  max-width:1180px;margin:0 auto;padding:0 24px;
+  display:grid;grid-template-columns:repeat(3,1fr);row-gap:44px;
+}
+.stat{padding:4px 36px;border-left:1px solid var(--line)}
+.stat:nth-child(3n+1){border-left:0;padding-left:8px}
+.stat b{
+  display:block;font-size:clamp(42px,4.8vw,64px);line-height:1;font-weight:700;letter-spacing:-.035em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.stat b small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:4px}
+.stat > span{display:block;margin-top:12px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.stats-note{
+  max-width:1180px;margin:44px auto 0;padding:22px 24px 0;
+  border-top:1px solid var(--line);font-size:14px;color:var(--ink-3);text-align:center;line-height:1.9;
+}
+.stats-note code{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+  background:rgba(0,0,0,.05);padding:2px 7px;border-radius:6px;margin:0 2px;
+}
+
+/* ============================================================
+   通用区块
+   ============================================================ */
+.sec{padding:150px 0}
+.sec-alt{background:var(--bg-alt)}
+.dark{background:var(--bg-dark);color:#f5f5f7}
+.dark .lede,.dark .sec-sub{color:#a1a1a6}
+.sec-head{max-width:940px;margin:0 auto 78px;padding:0 24px;text-align:center}
+.eyebrow{
+  display:inline-block;margin-bottom:16px;
+  font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--accent);
+}
+.dark .eyebrow{
+  background:var(--grad-soft);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sec-head h2{
+  margin:0;font-size:clamp(36px,5.4vw,72px);line-height:1.07;font-weight:700;letter-spacing:-.04em;
+}
+.lede{
+  margin:24px auto 0;max-width:820px;
+  font-size:clamp(17px,1.8vw,22px);line-height:1.6;color:var(--ink-2);
+}
+.sec-head .lede{padding:0 8px}
+
+/* 揭示动画 */
+.js .reveal{opacity:0;transform:translateY(30px);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal[data-d="1"]{transition-delay:.09s}
+.js .reveal[data-d="2"]{transition-delay:.18s}
+.js .reveal[data-d="3"]{transition-delay:.27s}
+
+/* ============================================================
+   深色 bento
+   ============================================================ */
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.tile{
+  background:linear-gradient(180deg,#141418 0%,#0b0b0d 100%);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:30px;padding:30px 30px 38px;
+  position:relative;overflow:hidden;
+}
+.tile::before{
+  content:"";position:absolute;inset:0 0 auto;height:220px;pointer-events:none;
+  background:radial-gradient(520px 200px at 50% 0%,rgba(99,102,241,.16),transparent 72%);
+}
+.tile-full{grid-column:1 / -1}
+.tile .shot{
+  border-radius:14px;position:relative;z-index:1;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -18px rgba(0,0,0,.85),0 0 90px -30px rgba(124,58,237,.45);
+}
+.tile .shot:hover{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 36px 70px -18px rgba(0,0,0,.9),0 0 110px -26px rgba(124,58,237,.6)}
+.tile-text{position:relative;z-index:1;margin:34px auto 0;text-align:center;max-width:780px}
+.tile-half .tile-text{text-align:left;margin-left:0;margin-right:0;max-width:none}
+.tile h3{margin:0;font-size:clamp(23px,2.2vw,30px);font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.tile p{margin:12px 0 0;font-size:16px;line-height:1.72;color:#a1a1a6}
+.tile-tag{
+  display:inline-block;margin-bottom:14px;font-size:12px;font-weight:600;letter-spacing:.08em;
+  color:#c4b5fd;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.32);
+  padding:4px 11px;border-radius:980px;
+}
+.tile-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.tile-half .tile-points{justify-content:flex-start}
+.tile-points span{
+  font-size:12.5px;color:#d4d4d8;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);padding:4px 11px;border-radius:980px;white-space:nowrap;
+}
+
+/* ============================================================
+   行式布局
+   ============================================================ */
+.row{
+  max-width:var(--maxw);margin:0 auto 118px;padding:0 24px;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:58px;align-items:center;
+}
+.row:last-child{margin-bottom:0}
+.grid-2 + .row{margin-top:118px}
+.row-rev{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+.row-rev .row-text{order:2}
+.row-rev .row-visual{order:1}
+.row-kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;
+  color:var(--accent);margin-bottom:14px;
+}
+.row-kicker i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.row h3{margin:0;font-size:clamp(28px,3.3vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.row .row-sub{margin:12px 0 0;font-size:clamp(16px,1.5vw,19px);font-weight:500;color:var(--ink);line-height:1.5}
+.row p{margin:14px 0 0;font-size:16.5px;line-height:1.75;color:var(--ink-2)}
+.checks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:11px}
+.checks li{
+  position:relative;padding-left:26px;font-size:15.5px;line-height:1.65;color:#3a3a3c;
+}
+.checks li::before{
+  content:"";position:absolute;left:0;top:.52em;width:14px;height:14px;border-radius:50%;
+  background:rgba(88,86,245,.12);
+}
+.checks li::after{
+  content:"";position:absolute;left:4.2px;top:calc(.52em + 4.2px);width:5.6px;height:3.2px;
+  border-left:1.6px solid var(--accent);border-bottom:1.6px solid var(--accent);
+  transform:rotate(-45deg);
+}
+.checks li code,.card p code,.eng p code,.spec-note code{
+  font-family:var(--mono);font-size:12.5px;background:rgba(0,0,0,.055);padding:1.5px 6px;border-radius:5px;color:#3a3a3c;
+}
+.dark .checks li{color:#c7c7cc}
+.dark .checks li::before{background:rgba(139,92,246,.22)}
+.dark .checks li::after{border-color:#c4b5fd}
+
+/* 卡片网格（2 列） */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.card{
+  background:#fff;border-radius:28px;padding:30px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 44px -20px rgba(0,0,0,.16);
+}
+.card .shot{margin-bottom:26px}
+.card h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.card p{margin:12px 0 0;font-size:15.5px;line-height:1.72;color:var(--ink-2)}
+.card .mini-tag{
+  display:inline-block;margin-bottom:12px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  color:var(--accent);background:rgba(88,86,245,.08);padding:4px 10px;border-radius:980px;
+}
+.card + .card .mini-tag{margin-top:0}
+
+/* ============================================================
+   工程实现
+   ============================================================ */
+.arch{
+  max-width:var(--maxw);margin:0 auto 56px;padding:26px;
+  background:var(--bg-alt);border-radius:28px;
+}
+.arch-row{display:flex;align-items:stretch;gap:10px}
+.arch-row + .arch-row{margin-top:14px}
+.arch-box{
+  flex:1;min-width:0;background:#fff;border:1px solid var(--line-2);border-radius:16px;
+  padding:16px 16px 15px;box-shadow:0 8px 22px -16px rgba(0,0,0,.25);
+}
+.arch-box b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.arch-box small{display:block;margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.arch-tag{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);
+  margin-bottom:6px;text-transform:uppercase;
+}
+.arch-box-accent{
+  background:linear-gradient(160deg,#141418,#0b0b0d);border-color:transparent;color:#f5f5f7;
+  box-shadow:0 18px 40px -16px rgba(88,86,245,.55);
+}
+.arch-box-accent .arch-tag{color:#c4b5fd}
+.arch-box-accent small{color:#a1a1a6}
+.arch-arrow{
+  flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink-3);font-size:16px;font-weight:600;
+}
+.arch-note{
+  margin:16px 4px 0;font-size:13px;color:var(--ink-2);line-height:1.7;
+}
+.arch-note b{color:var(--ink);font-weight:600}
+
+.eng-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.eng{
+  background:#fff;border:1px solid var(--line-2);border-radius:24px;padding:26px 26px 28px;
+  box-shadow:0 14px 34px -24px rgba(0,0,0,.22);
+}
+.eng .num{
+  display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px;
+}
+.eng h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.eng p{margin:10px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+.eng-foot{
+  max-width:var(--maxw);margin:36px auto 0;padding:0 24px;text-align:center;
+  font-size:14px;color:var(--ink-3);line-height:1.9;
+}
+
+/* ============================================================
+   规格表
+   ============================================================ */
+.spec-wrap{padding:0 24px;overflow-x:auto}
+.spec-table{
+  width:100%;max-width:var(--maxw);margin:0 auto;border-collapse:collapse;
+  background:#fff;border-radius:24px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 24px 54px -30px rgba(0,0,0,.22);
+  table-layout:fixed;
+}
+.spec-table th{
+  text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-3);
+  padding:16px 22px;border-bottom:1px solid var(--line);
+}
+.spec-table th:nth-child(1){width:22%}
+.spec-table th:nth-child(2){width:12%}
+.spec-table td{
+  padding:18px 22px;border-bottom:1px solid var(--line-2);vertical-align:top;
+  font-size:15px;line-height:1.65;color:var(--ink-2);
+}
+.spec-table tr:last-child td{border-bottom:0}
+.spec-table td:first-child{font-weight:700;color:var(--ink);font-size:15.5px;letter-spacing:-.01em}
+.spec-table td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap;padding-top:20px}
+.spec-chips{
+  max-width:var(--maxw);margin:40px auto 0;padding:0 24px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+}
+.spec-chip{
+  background:#fff;border-radius:16px;padding:18px 18px 16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -18px rgba(0,0,0,.2);
+}
+.spec-chip b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.spec-chip span{display:block;margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.spec-note{
+  max-width:var(--maxw);margin:30px auto 0;padding:0 24px;
+  font-size:13.5px;color:var(--ink-3);line-height:1.85;text-align:center;
+}
+
+/* ============================================================
+   页脚
+   ============================================================ */
+.footer{background:#000;color:#f5f5f7;padding:96px 0 46px;text-align:center}
+.footer img{width:74px;height:74px;border-radius:18px;margin:0 auto 22px;box-shadow:0 18px 44px -12px rgba(124,58,237,.55)}
+.footer h2{margin:0;font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:-.035em;line-height:1.1}
+.footer .foot-tag{margin:14px auto 0;max-width:620px;font-size:16px;color:#a1a1a6;line-height:1.7;padding:0 24px}
+.foot-links{display:flex;justify-content:center;gap:28px;margin-top:30px;font-size:14px;flex-wrap:wrap}
+.foot-links a{color:#d2d2d7;transition:color .2s}
+.foot-links a:hover{color:#fff}
+.foot-rule{width:min(760px,86vw);height:1px;background:rgba(255,255,255,.14);margin:52px auto 26px}
+.foot-fine{font-size:12.5px;color:#86868b;line-height:1.9;padding:0 24px}
+.foot-fine b{color:#a1a1a6;font-weight:500}
+
+/* ============================================================
+   Lightbox
+   ============================================================ */
+.lb{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(0,0,0,.88);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.lb.open{display:flex}
+.lb figure{margin:0;max-width:min(1540px,95vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+.lb img{
+  max-width:100%;max-height:82vh;width:auto;height:auto;border-radius:14px;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);background:#0b0b0d;
+}
+.lb figcaption{font-size:14px;color:#d2d2d7;text-align:center;line-height:1.6;max-width:780px}
+.lb-close{
+  position:absolute;top:18px;right:22px;width:42px;height:42px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer;
+  transition:background .2s;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+body.lb-open{overflow:hidden}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width:1000px){
+  .nav-links{gap:13px}
+  .crumb-btn{padding:4px 7px 5px;font-size:12px}
+  .crumb-pop.crumb-pop-wide{width:520px}
+  .nav-menu{gap:12px}
+  .nav-inner{gap:12px}
+  .row,.row-rev{grid-template-columns:1fr;gap:34px;margin-bottom:84px}
+  .row-rev .row-text{order:1}
+  .row-rev .row-visual{order:2}
+  .eng-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(3,1fr)}
+  .arch-row{flex-wrap:wrap}
+  .arch-box{flex:1 1 calc(50% - 22px)}
+  .arch-arrow{display:none}
+  .arch-row-alt .arch-box:last-child{display:none}
+}
+@media (max-width:960px){
+  .nav-links a[href^="#"]{display:none}
+}
+@media (max-width:820px){
+  .nav-toggle{display:flex}
+  .nav-menu{display:none}
+  .nav.open .nav-menu{
+    display:flex;position:absolute;top:48px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:14px;margin:0;padding:14px 22px 18px;
+    background:#fbfbfd;
+    box-shadow:0 22px 44px -18px rgba(0,0,0,.28);
+    border-bottom:1px solid var(--line);
+  }
+  .nav.open .crumbs{flex-wrap:wrap;gap:2px}
+  .nav.open .crumb-btn{padding:8px 12px;font-size:15px;background:rgba(0,0,0,.055)}
+  .nav.open .crumb-btn.is-cur{background:var(--ink);color:#fff}
+  .nav.open .crumb-sep{display:none}
+  .nav.open .crumb-pop{position:static;display:none;min-width:0;max-width:none;width:auto;border:0;box-shadow:none;background:transparent;padding:0 0 4px 10px;max-height:none;overflow:visible}
+  .nav.open .crumb.is-open .crumb-pop{display:block}
+  .nav.open .crumb-pop.crumb-pop-wide{grid-template-columns:1fr}
+  .nav.open .crumb.is-open .crumb-pop.crumb-pop-wide{display:block}
+  .nav.open .nav-links{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+  .nav.open .nav-links a{padding:12px 0;font-size:15px;border-bottom:1px solid var(--line-2)}
+  .nav.open .nav-links a[href^="#"]{display:block}
+  .nav.open .nav-links a:last-child{border-bottom:0}
+  .nav.open .nav-links a.nav-cta{border:0;border-radius:0;margin-top:4px;color:var(--accent);font-weight:600}
+  .bento{grid-template-columns:1fr;gap:20px}
+  .grid-2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr);row-gap:32px}
+  .stat{padding:2px 18px}
+  .stat:nth-child(3n+1){border-left:0;padding-left:18px}
+  .stat:nth-child(2n+1){border-left:0;padding-left:4px}
+  .sec{padding:104px 0}
+  .sec-head{margin-bottom:52px}
+  .hero{padding-top:110px}
+  .tile{padding:22px 20px 28px;border-radius:24px}
+  .tile-text{margin-left:auto;margin-right:auto}
+  .card{padding:22px 20px 26px;border-radius:24px}
+  .spec-table{table-layout:auto;min-width:640px}
+  .spec-chip b{font-size:22px}
+}
+@media (max-width:560px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(2,1fr)}
+  .eng-grid{grid-template-columns:1fr}
+  .arch-box{flex:1 1 100%}
+  .hero-cta{gap:16px}
+  .hero-eyebrow{font-size:11.5px;padding:5px 12px;line-height:1.6;border-radius:18px;max-width:calc(100% - 32px)}
+  .sec-head h2{font-size:32px}
+  .tile-text{margin-top:24px}
+  .lb{padding:14px}
+  .lb img{max-height:76vh}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue svg{animation:none}
+  .shot,.btn{transition:none}
+}
+</style>
+<!-- 隐藏豆包 Link 平台注入的「豆包 AI 生成」水印（平台浮层，不在页面内容里） -->
+<style id="ke-no-doubao-watermark">
+#miaoda-html-comment,
+iframe[src^="https://comment.doubao.link/"],
+#ccm-html-header-ssr,
+[data-ccm-header-backdrop]{display:none!important}
+</style>
+<script id="ke-no-doubao-watermark-js">
+(function(){
+  var MARK='style[data-ke-no-watermark]';
+  var CSS='.ccm-header-watermark{display:none!important}';
+  function inject(sr){
+    if(!sr) return;
+    if(!sr.querySelector(MARK)){
+      var st=document.createElement('style');
+      st.setAttribute('data-ke-no-watermark','');
+      st.textContent=CSS;
+      sr.appendChild(st);
+    }
+    var wm=sr.querySelector('.ccm-header-watermark');
+    if(wm) wm.style.setProperty('display','none','important');
+    if(!sr.__keWmWatch){
+      try{
+        sr.__keWmWatch=new MutationObserver(function(){
+          if(!sr.querySelector(MARK)) inject(sr);
+        });
+        sr.__keWmWatch.observe(sr,{childList:true,subtree:true});
+      }catch(e){}
+    }
+  }
+  function scan(){
+    document.querySelectorAll('#ccm-html-header-ssr,[data-miaoda-overlay]').forEach(function(el){
+      if(el.shadowRoot) inject(el.shadowRoot);
+    });
+    var f=document.getElementById('miaoda-html-comment');
+    if(f && f.style.display!=='none') f.style.setProperty('display','none','important');
+  }
+  scan();
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','src']});
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',scan);
+  window.addEventListener('load',scan);
+  document.addEventListener('visibilitychange',scan);
+  setInterval(scan,1000);
+})();
+</script>
+
+<!-- ke-i18n:start -->
+<script id="ke-i18n-boot">
+(function(){
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(e){}
+  if (q) { q=String(q).toLowerCase(); if (q!=='zh'&&q!=='en'&&q!=='ja') q=null; }
+  var s=null; try{ s=localStorage.getItem('ke-lang'); }catch(e){}
+  if (s) { s=String(s).toLowerCase(); if (s!=='zh'&&s!=='en'&&s!=='ja') s=null; }
+  var lang=q||s||'zh';
+  window.__KE_LANG=lang;
+  document.documentElement.lang = lang==='zh'?'zh-CN':(lang==='ja'?'ja':'en');
+  document.documentElement.setAttribute('data-ke-lang',lang);
+  if (q) { try{ localStorage.setItem('ke-lang',lang); }catch(e){} }
+})();
+window.KE_I18N={"leaf":{"首页":["Home","ホーム"],"软件":["Software","ソフトウェア"],"Skill":["Skill","スキル"],"一个窗口，装下你和 AI 的全部工作流":["One window for your whole workflow with AI","ひとつのウィンドウに、あなたと AI のワークフローを"],"给自己用的 Mac 极简浏览器":["A minimal Mac browser built for myself","自分用の Mac ミニマルブラウザ"],"截屏框选写一句，AI 自动改":["Screenshot, mark it, say a word — AI fixes it","スクショを囲んで一言書けば、AI が直す"],"整屏 + 麦克风 + 电脑声音录成 mp4":["Screen + mic + system audio, straight to mp4","画面・マイク・システム音声を 1 本の mp4 に"],"自研密码库：常驻服务 + 手机自动填充":["Home-grown vault: daemon + phone autofill","自作パスワード保管庫：常駐サービス＋スマホ自動入力"],"接上 Ollama，和本机模型聊天干活":["Connect Ollama and chat with local models doing real work","Ollama につないで、ローカルモデルと会話しながら仕事"],"本地口播视频剪辑流水线":["Local talking-head video editing pipeline","ローカルでのトーク動画編集パイプライン"],"视频总结与六维质量评分":["Video summaries with six-axis quality scores","動画まとめと 6 軸の品質スコア"],"B站 + 小红书投稿物料":["Bilibili + Xiaohongshu publishing kit","B 站＋小紅書の投稿素材"],"配置驱动的 Scrapy 采集":["Config-driven Scrapy crawling","設定駆動の Scrapy 収集"],"后台操控 macOS 原生 App":["Drive native macOS apps in the background","macOS ネイティブアプリをバックグラウンド操作"],"KeAccess + ADB 操控手机平板":["KeAccess + ADB control for phones and tablets","KeAccess＋ADB でスマホ・タブレットを操作"],"中枢网关规则与变量管理":["Rules and variables for the Mi Home hub gateway","中核ゲートウェイのルールと変数を管理"],"扫岗 → 评估 → 简历 → 面试":["Scan → assess → resume → interview","求人探し → 評価 → 履歴書 → 面接"],"本地模型对话":["Local Model Chat","ローカルモデルチャット"],"视频剪辑":["Video Editing","動画編集"],"视频洞察":["Video Insights","動画インサイト"],"投稿物料":["Publishing Kit","投稿素材"],"爬虫运维":["Crawler Ops","クローラー運用"],"桌面操控":["Desktop Control","デスクトップ操作"],"安卓操控":["Android Control","Android 操作"],"米家极客版":["Mijia Geek Edition","米家極客版"],"求职流水线":["Job-Hunt Pipeline","就職パイプライン"],"Ke Rec — 整屏、麦克风和电脑声音，一键录成 mp4":["Ke Rec — screen, mic and system audio, one click to mp4","Ke Rec — 画面・マイク・システム音声をワンクリックで mp4 に"],"Ke Rec 是一个 macOS 菜单栏录屏小工具：ScreenCaptureKit 录整屏 30 fps H.264 mp4，系统声音与麦克风默认混成一条 AAC 48 kHz 立体声音轨；⌥⌘R 起停，面板选屏幕与麦克风；9 个 Swift 文件、1,472 行，零第三方依赖。":["Ke Rec is a tiny screen recorder in the macOS menu bar: ScreenCaptureKit records the whole screen as 30 fps H.264 mp4, and system audio plus microphone are mixed into one AAC 48 kHz stereo track by default; ⌥⌘R starts and stops, the panel picks screen and mic; 9 Swift files, 1,472 lines, zero third-party dependencies.","Ke Rec は macOS メニューバー常駐の小さな画面録画ツール。ScreenCaptureKit で画面全体を 30 fps H.264 mp4 に録り、システム音声とマイクは既定で 1 本の AAC 48 kHz ステレオトラックにミックス。⌥⌘R で開始・停止、パネルで画面とマイクを選択。9 つの Swift ファイル、1,472 行、依存なし。"],"菜单栏录屏 · ⌥⌘R 起停 · ScreenCaptureKit · 30 fps H.264 mp4 · 9 个 Swift 文件、1,472 行":["Menu-bar recording · ⌥⌘R start/stop · ScreenCaptureKit · 30 fps H.264 mp4 · 9 Swift files, 1,472 lines","メニューバー録画 · ⌥⌘R 開始・停止 · ScreenCaptureKit · 30 fps H.264 mp4 · 9 Swift ファイル、1,472 行"],"一个菜单栏录屏小工具：ScreenCaptureKit 的 SCStream + SCRecordingOutput 录整屏，30 fps H.264 mp4；系统声音与麦克风默认混成一条 48 kHz 立体声 AAC 音轨，录的就是你听到的。⌥⌘R 随时起停，面板里选屏幕、麦克风与两个声音开关。":["A tiny screen recorder in the menu bar: ScreenCaptureKit’s SCStream + SCRecordingOutput captures the whole screen as 30 fps H.264 mp4; system audio and microphone are mixed into one 48 kHz stereo AAC track by default, so it records exactly what you hear. ⌥⌘R starts and stops anytime; the panel picks screen, microphone and two audio switches.","メニューバー常駐の小さな録画ツール：ScreenCaptureKit の SCStream＋SCRecordingOutput で画面全体を 30 fps H.264 mp4 に。システム音声とマイクは既定で 1 本の 48 kHz ステレオ AAC トラックにミックスされ、聞こえているものそのままが録れる。⌥⌘R でいつでも開始・停止、パネルで画面・マイク・2 つの音声スイッチを選ぶ。"],"探索全部功能":["Explore all features","すべての機能を見る"],"查看技术规格 ›":["View tech specs ›","技術仕様を見る ›"],"← 返回 Ke Hub 首页":["← Back to Ke Hub home","← Ke Hub ホームへ戻る"],"向下滚动":["Scroll down","下へスクロール"],"个源文件 / 行 Swift":["source files / lines of Swift","ソースファイル / Swift 行数"],"H.264 mp4，直接写文件":["H.264 mp4, straight to file","H.264 mp4 を直接ファイルへ"],"AAC 立体声：系统声音 + 麦克风混成一条轨":["AAC stereo: system audio + microphone mixed into one track","AAC ステレオ：システム音声＋マイクを 1 トラックに"],"块屏：5120×3414 与 5120×2880，按点 × 缩放取像素":["displays: 5120×3414 and 5120×2880, pixels = points × scale","画面：5120×3414 と 5120×2880、ポイント×スケールでピクセルを計算"],"个热键：⌥⌘R 开始 / 停止":["hotkey: ⌥⌘R to start and stop","ホットキー：⌥⌘R で開始／停止"],"个第三方依赖：SwiftPM 工程，纯系统框架":["third-party dependencies: SwiftPM project, system frameworks only","サードパーティ依存：SwiftPM プロジェクト、システムフレームワークのみ"],"画面：列出每块屏幕和分辨率（Q28HG01 5120×3414、SANSUI 5120×2880），点一下选中，红勾是当前那块。":["Display: every screen with its resolution (Q28HG01 5120×3414, SANSUI 5120×2880); click to select, the red check is the current one.","画面：各ディスプレイと解像度（Q28HG01 5120×3414、SANSUI 5120×2880）。クリックで選択、赤いチェックが現在の対象。"],"麦克风：下拉选输入设备，默认「系统默认」；下面两个开关——录麦克风、录电脑声音（系统音频），默认都开。":["Microphone: a popup to pick the input device, default “system default”; below it two switches — record microphone, record computer audio — both on by default.","マイク：入力デバイスを選ぶドロップダウン、既定は「システム既定」。下に 2 つのスイッチ——マイクを録る、パソコンの音声（システム音声）を録る——既定はどちらもオン。"],"开始录制：一个红色大按钮，右边标着 ⌥⌘R；录制中菜单栏图标变红并计时，再按一次停止。":["Start: one big red button with ⌥⌘R beside it; while recording the menu-bar icon turns red and counts time; press again to stop.","録画開始：赤い大きなボタン、右に ⌥⌘R。録画中はメニューバーのアイコンが赤くなり時間を計測、もう一度押すと停止。"],"录屏文件夹：面板右上角直达 ~/Movies/录屏/，文件名是 录屏_YYYY-MM-DD_HH-mm-ss.mp4。":["Recordings folder: the top-right button goes straight to ~/Movies/录屏/, filenames are 录屏_YYYY-MM-DD_HH-mm-ss.mp4.","録画フォルダ：パネル右上から ~/Movies/录屏/ へ直行、ファイル名は 录屏_YYYY-MM-DD_HH-mm-ss.mp4。"],"一条音轨全录进去":["Everything on one audio track","すべてを 1 本の音声トラックに"],"系统声音与麦克风混成一条轨。":["System audio and microphone mixed into one track.","システム音声とマイクを 1 本にミックス。"],"默认就是「系统声音 + 麦克风」混成一条 AAC 48 kHz 立体声音轨，不用后期对轨；excludesCurrentProcessAudio 开着，Ke Rec 自己的声音不会被录进去。":["By default system audio + microphone are mixed into one AAC 48 kHz stereo track — no syncing later. excludesCurrentProcessAudio is on, so Ke Rec’s own sounds never end up in the recording.","既定で「システム音声＋マイク」を 1 本の AAC 48 kHz ステレオトラックにミックス、後から合わせる必要なし。excludesCurrentProcessAudio が有効で、Ke Rec 自身の音は録れない。"],"像素 1:1，不缩水":["1:1 pixels, no shrink","ピクセルは 1:1、縮まない"],"5K 屏录出来就是 5120 宽。":["On a 5K screen, 5120 wide is what you get.","5K 画面なら 5120 幅のまま。"],"像素按 NSScreen.frame × backingScaleFactor 算：Q28HG01 5120×3414、SANSUI 5120×2880。30 fps H.264 mp4，直接用 SCRecordingOutput 写文件。":["Pixels come from NSScreen.frame × backingScaleFactor: Q28HG01 5120×3414, SANSUI 5120×2880. 30 fps H.264 mp4, written straight by SCRecordingOutput.","ピクセルは NSScreen.frame × backingScaleFactor で算出：Q28HG01 5120×3414、SANSUI 5120×2880。30 fps H.264 mp4 を SCRecordingOutput が直接書き出す。"],"01 · 面板":["01 · The panel","01 · パネル"],"全部操作都在一个面板里：画面列表、麦克风下拉、两个声音开关、一个红色大按钮，还有右上角的录屏文件夹。":["Everything sits in one panel: screen list, microphone popup, two audio switches, one big red button — plus the recordings folder at the top right.","操作はすべて 1 つのパネルに：画面リスト、マイクのドロップダウン、2 つの音声スイッチ、赤い大きなボタン、右上に録画フォルダ。"],"面板长这样":["The panel","パネルの中身"],"选屏、选麦、点一下。":["Pick screen, pick mic, click.","画面を選び、マイクを選び、押す。"],"面板打开就能录：⌥⌘R 同效，不打开面板也行。":["Ready as soon as it opens: ⌥⌘R does the same without opening the panel.","開いたらすぐ録れる：⌥⌘R でも同じ、パネルを開かなくても可。"],"SCStream + SCRecordingOutput":["SCStream + SCRecordingOutput","SCStream＋SCRecordingOutput"],"系统怎么录，它就怎么录。":["It records the way the system does.","システムが録るように録る。"],"ScreenCaptureKit 的 SCStream 直接接 SCRecordingOutput 写 mp4，不是一帧帧截屏再拼；30 fps H.264 一路写进 ~/Movies/录屏/。":["ScreenCaptureKit’s SCStream feeds SCRecordingOutput directly to write mp4 — not a frame-by-frame screenshot stitcher. 30 fps H.264 goes straight into ~/Movies/录屏/.","ScreenCaptureKit の SCStream が SCRecordingOutput に直結して mp4 を書く。1 フレームずつ撮って繋ぐのではない。30 fps H.264 を ~/Movies/录屏/ へ。"],"一次授权，之后直接录":["Authorize once, then just record","一度許可すれば、あとは録るだけ"],"屏幕录制 + 麦克风两项权限。":["Two permissions: screen recording and microphone.","権限は画面録画とマイクの 2 つ。"],"首次使用会要屏幕录制与麦克风权限；App 用固定证书 com.kelianwei.ke-rec 签名，重装不用重新授权。":["First use asks for screen recording and microphone permissions; the app is signed with a fixed certificate (com.kelianwei.ke-rec), so reinstalls keep the grant.","初回に画面録画とマイクの許可を求められる。固定証明書 com.kelianwei.ke-rec で署名しているので、再インストールしても許可は落ちない。"],"命令行也能录":["CLI can record too","CLI からも録れる"],"toggle / start / stop / status / panel":["toggle / start / stop / status / panel","toggle / start / stop / status / panel"],"ke-rec toggle 一键起停，ke-rec start / stop 精确控制，ke-rec status 看状态，ke-rec panel 打开面板；可执行文件就在 /Applications/Ke Rec.app/Contents/MacOS/ke-rec。":["ke-rec toggle starts or stops with one word, ke-rec start / stop for precision, ke-rec status for state, ke-rec panel opens the panel; the binary lives at /Applications/Ke Rec.app/Contents/MacOS/ke-rec.","ke-rec toggle でワンキー開始・停止、ke-rec start / stop で厳密制御、ke-rec status で状態確認、ke-rec panel でパネル表示。実行ファイルは /Applications/Ke Rec.app/Contents/MacOS/ke-rec。"],"录完就能找到":["Find it right after","録ったらすぐ見つかる"],"~/Movies/录屏/录屏_日期_时间.mp4":["~/Movies/录屏/录屏_日期_时间.mp4","~/Movies/录屏/录屏_日期_时间.mp4"],"文件名按开始时间命名（录屏_YYYY-MM-DD_HH-mm-ss.mp4），面板右上角的「录屏文件夹」一键打开所在目录。":["Files are named by start time (录屏_YYYY-MM-DD_HH-mm-ss.mp4); the “recordings folder” button in the panel opens the directory in one click.","ファイル名は開始時刻（录屏_YYYY-MM-DD_HH-mm-ss.mp4）。パネル右上の「録画フォルダ」でフォルダを一発で開ける。"],"02 · 录制链路":["02 · Recording pipeline","02 · 録画パイプライン"],"不截帧、不转码循环：SCStream 直接接 SCRecordingOutput 写文件，声音与画面都在系统管线里完成。":["No screenshot loop, no transcode loop: SCStream feeds SCRecordingOutput directly, and audio and video both finish inside the system pipeline.","フレーム撮影もトランスコードループもなし：SCStream が SCRecordingOutput に直結し、音声も映像もシステムのパイプライン内で完結。"],"9 个 Swift 文件，1,472 行":["9 Swift files, 1,472 lines","9 つの Swift ファイル、1,472 行"],"SwiftUI + Swift 6，SwiftPM 工程，macOS 15+，零第三方依赖——录屏、音轨、面板、菜单栏都是系统框架。":["SwiftUI + Swift 6, a SwiftPM project, macOS 15+, zero third-party dependencies — recording, audio, panel and menu bar are all system frameworks.","SwiftUI＋Swift 6 の SwiftPM プロジェクト、macOS 15+、依存ゼロ——録画、音声、パネル、メニューバーはすべてシステムフレームワーク。"],"菜单栏 App，一点就开":["A menu-bar app, one click away","メニューバー App、ワンクリック起動"],"常驻菜单栏，点开就是面板；录制中菜单栏图标变红并计时，再点一下停。":["Lives in the menu bar; click to open the panel. While recording the icon turns red with a timer; click again to stop.","メニューバーに常駐し、クリックでパネル。録画中はアイコンが赤くなり時間を表示、もう一度押すと停止。"],"一条音轨，录满全部":["One track, everything in it","1 本のトラックに全部"],"系统声音 + 麦克风默认混成一条 AAC 48 kHz 立体声音轨；excludesCurrentProcessAudio = true，App 自己的声音不录。":["System audio + microphone are mixed into one AAC 48 kHz stereo track by default; excludesCurrentProcessAudio = true keeps the app’s own sounds out.","システム音声＋マイクを既定で 1 本の AAC 48 kHz ステレオにミックス。excludesCurrentProcessAudio = true でアプリ自身の音は録れない。"],"像素按真实分辨率":["True pixel resolution","実際のピクセル解像度"],"像素 = NSScreen.frame × backingScaleFactor：Q28HG01 5120×3414、SANSUI 5120×2880，5K 屏录出来就是 5K。":["Pixels = NSScreen.frame × backingScaleFactor: Q28HG01 5120×3414, SANSUI 5120×2880 — a 5K screen records at 5K.","ピクセル = NSScreen.frame × backingScaleFactor：Q28HG01 5120×3414、SANSUI 5120×2880。5K 画面は 5K のまま録れる。"],"重打包不掉权限":["Repackage, keep permissions","再パッケージでも権限維持"],"固定证书 com.kelianwei.ke-rec 签名，build.sh 一条命令重装到 /Applications/Ke Rec.app，屏幕录制与麦克风授权不用重给。":["Signed with a fixed certificate (com.kelianwei.ke-rec); build.sh reinstalls to /Applications/Ke Rec.app in one command, and the screen/mic grants survive.","固定証明書 com.kelianwei.ke-rec で署名。build.sh で /Applications/Ke Rec.app に再インストール、画面録画とマイクの許可は再付与不要。"],"给脚本用的出口":["An exit for scripts","スクリプト向けの出口"],"ke-rec toggle | start | stop | status | panel | help：同一份可执行文件，脚本、快捷键、终端都能调用。":["ke-rec toggle | start | stop | status | panel | help: the same binary, callable from scripts, shortcuts and terminals.","ke-rec toggle | start | stop | status | panel | help：同じ実行ファイルをスクリプト、ショートカット、ターミナルから呼べる。"],"03 · 工程实现":["03 · Engineering","03 · 実装"],"Ke Rec 只做一件事：把屏幕、麦克风和电脑声音，快速地录成一个 mp4 文件。所以没有多余的设置，面板上就那几项。":["Ke Rec does one thing: record screen, microphone and computer audio quickly into a single mp4. So there are no extra settings — the panel has just what you see.","Ke Rec がやることは 1 つ：画面、マイク、パソコンの音を素早く 1 本の mp4 に。だから余計な設定はなく、パネルにはそれだけ。"],"9 个 Swift 文件 · 1,472 行 · ScreenCaptureKit · SwiftPM · macOS 15+ · 零第三方依赖 · 30 fps H.264 · AAC 48 kHz":["9 Swift files · 1,472 lines · ScreenCaptureKit · SwiftPM · macOS 15+ · zero dependencies · 30 fps H.264 · AAC 48 kHz","9 Swift ファイル · 1,472 行 · ScreenCaptureKit · SwiftPM · macOS 15+ · 依存ゼロ · 30 fps H.264 · AAC 48 kHz"],"开始 / 停止录制":["Start / stop","録画開始／停止"],"任何地方都能按；录制中菜单栏图标变红并计时":["Works anywhere; the menu-bar icon turns red with a timer while recording","どこでも押せる。録画中はメニューバーのアイコンが赤くなり時間を計測"],"面板":["Panel","パネル"],"画面列表、麦克风下拉、录麦克风 / 录电脑声音两个开关、开始录制、录屏文件夹、退出":["Screen list, microphone popup, record-mic / record-computer-audio switches, start, recordings folder, quit","画面リスト、マイクのドロップダウン、マイク録音・パソコン音声録音のスイッチ、開始、録画フォルダ、終了"],"命令行":["CLI","コマンドライン"],"ke-rec toggle / start / stop / status / panel / help":["ke-rec toggle / start / stop / status / panel / help","ke-rec toggle / start / stop / status / panel / help"],"保存位置":["Save location","保存先"],"~/Movies/录屏/录屏_YYYY-MM-DD_HH-mm-ss.mp4":["~/Movies/录屏/录屏_YYYY-MM-DD_HH-mm-ss.mp4","~/Movies/录屏/录屏_YYYY-MM-DD_HH-mm-ss.mp4"],"视频":["Video","映像"],"30 fps · H.264 · mp4，SCRRecordingOutput 直接写":["30 fps · H.264 · mp4, written directly by SCRecordingOutput","30 fps · H.264 · mp4、SCRecordingOutput が直接書く"],"音频":["Audio","音声"],"系统声音 + 麦克风混成一条 AAC 48 kHz 立体声音轨":["System audio + microphone mixed into one AAC 48 kHz stereo track","システム音声＋マイクを 1 本の AAC 48 kHz ステレオトラックに"],"权限":["Permissions","権限"],"屏幕录制 + 麦克风，固定证书签名，重装不掉授权":["Screen recording + microphone, fixed certificate, reinstall keeps the grant","画面録画＋マイク、固定証明書で再インストールしても許可維持"],"9 个":["9","9 個"],"源文件、1,472 行 Swift":["source files, 1,472 lines of Swift","ソースファイル、1,472 行 Swift"],"AAC 立体声：系统声 + 麦克风混一条":["AAC stereo: system + mic on one track","AAC ステレオ：システム＋マイクを 1 本に"],"2 块":["2","2 枚"],"屏幕：5120×3414、5120×2880":["screens: 5120×3414, 5120×2880","画面：5120×3414、5120×2880"],"1 个":["1","1 個"],"热键：⌥⌘R 起停":["hotkey: ⌥⌘R start/stop","ホットキー：⌥⌘R 開始・停止"],"0 个":["0","0 個"],"第三方依赖":["third-party dependencies","サードパーティ依存"],"04 · 规格":["04 · Specs","04 · 仕様"],"全局只占一个热键 ⌥⌘R；其余设置都在面板里，命令行与面板共用同一份可执行文件。":["One global hotkey, ⌥⌘R; everything else is in the panel, and the CLI and the panel share the same binary.","グローバルホットキーは ⌥⌘R の 1 つ。設定はパネルに、CLI とパネルは同じ実行ファイルを使う。"],"入口 / 模块":["Entry / module","入口・モジュール"],"快捷键":["Shortcut","ショートカット"],"它做什么":["What it does","できること"],"回到顶部 ↑":["Back to top ↑","トップへ戻る ↑"],"录制链路":["Recording pipeline","録画パイプライン"],"工程实现":["Engineering","実装"],"规格":["Specs","仕様"]},"rich":[["macOS 原生 · 菜单栏 App · ScreenCaptureKit · Swift 6","<i></i>Native macOS · Menu bar app · ScreenCaptureKit · Swift 6","<i></i>macOS ネイティブ · メニューバー App · ScreenCaptureKit · Swift 6"],["屏幕、麦克风、电脑声音，一键录成 mp4。","Screen, mic and system audio —<br><em>one click, one mp4.</em>","画面、マイク、システム音声——<br><em>ワンクリックで 1 本の mp4。</em>"],["面板 · 屏幕列表带分辨率、麦克风下拉、两个声音开关、红色的开始录制按钮，右下角写着 ⌥⌘R","<b>Panel</b> · screen list with resolutions, microphone popup, two audio switches, the red start button, and ⌥⌘R at the bottom right","<b>パネル</b> · 解像度付きの画面リスト、マイクのドロップダウン、2 つの音声スイッチ、赤い録画開始ボタン、右下に ⌥⌘R"],["数据来自本机 ke-rec 源码（2027-01）：9 个 Swift 文件 / 1,472 行 · ScreenCaptureKit SCStream + SCRecordingOutput · macOS 15+","Data from the local ke-rec source (2027-01): <code>9 Swift files / 1,472 lines</code> · <code>ScreenCaptureKit SCStream + SCRecordingOutput</code> · <code>macOS 15+</code>","データは本機の ke-rec ソースより（2027-01）：<code>9 Swift ファイル / 1,472 行</code> · <code>ScreenCaptureKit SCStream + SCRecordingOutput</code> · <code>macOS 15+</code>"],["点开菜单栏，选屏、选麦、开录。","Click the menu bar,<br>pick screen and mic, record.","メニューバーをクリック、<br>画面とマイクを選んで録画。"],["ScreenCaptureKit，系统级录制管线。","ScreenCaptureKit —<br>the system recording pipeline.","ScreenCaptureKit、<br>システムの録画パイプライン。"],["东西不多，每一件都够用。","Not much inside —<br>but everything earns its place.","中身は多くない、<br>けれど全部が使える。"],["一个热键，一个面板，一张表看完。","One hotkey, one panel —<br>the whole thing in one table.","1 つのホットキー、1 つのパネル、<br>1 つの表で。"],["本页界面截图来自本机运行的 Ke Rec，未做视觉合成或重绘。界面里的数字是截图当时的真实状态。","Screenshots on this page are from Ke Rec running on this Mac, no synthesis or redrawing.<br>Numbers in the UI reflect the actual state at capture time.","このページのスクリーンショットは本機で動く Ke Rec のもので、合成や描き直しはしていない。<br>画面内の数値は撮影時点の実際の状態。"],["屏幕、麦克风、电脑声音，一键录成 mp4。由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。","Screen, mic and system audio — one click to mp4.<br>Requested, judged and directed by Lianwei Ke; code and docs generated by AI.","画面・マイク・システム音声をワンクリックで mp4 に。<br>要望・判断・指示は柯聯威、コードと技術文書は AI が生成。"],["SwiftUI · Swift 6 · ScreenCaptureKit · SwiftPM · macOS 15+ · 零第三方依赖© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Rec","SwiftUI · Swift 6 · ScreenCaptureKit · SwiftPM · macOS 15+ · zero dependencies<br>© 2026 Lianwei Ke · screenshots from Ke Rec running on this Mac","SwiftUI · Swift 6 · ScreenCaptureKit · SwiftPM · macOS 15+ · 依存ゼロ<br>© 2026 柯聯威 · スクリーンショットは本機で動く Ke Rec より"]],"attrs":{"站点导航":["Site navigation","サイトナビゲーション"],"Ke Rec — 整屏、麦克风和电脑声音，一键录成 mp4":["Ke Rec — screen, mic and system audio, one click to mp4","Ke Rec — 画面・マイク・システム音声をワンクリックで mp4 に"],"Ke Rec 是一个 macOS 菜单栏录屏小工具：ScreenCaptureKit 录整屏 30 fps H.264 mp4，系统声音与麦克风默认混成一条 AAC 48 kHz 立体声音轨；⌥⌘R 起停，面板选屏幕与麦克风；9 个 Swift 文件、1,472 行，零第三方依赖。":["Ke Rec is a tiny screen recorder in the macOS menu bar: ScreenCaptureKit records the whole screen as 30 fps H.264 mp4, and system audio plus microphone are mixed into one AAC 48 kHz stereo track by default; ⌥⌘R starts and stops, the panel picks screen and mic; 9 Swift files, 1,472 lines, zero third-party dependencies.","Ke Rec は macOS メニューバー常駐の小さな画面録画ツール。ScreenCaptureKit で画面全体を 30 fps H.264 mp4 に録り、システム音声とマイクは既定で 1 本の AAC 48 kHz ステレオトラックにミックス。⌥⌘R で開始・停止、パネルで画面とマイクを選択。9 つの Swift ファイル、1,472 行、依存なし。"],"菜单栏录屏 · ⌥⌘R 起停 · ScreenCaptureKit · 30 fps H.264 mp4 · 9 个 Swift 文件、1,472 行":["Menu-bar recording · ⌥⌘R start/stop · ScreenCaptureKit · 30 fps H.264 mp4 · 9 Swift files, 1,472 lines","メニューバー録画 · ⌥⌘R 開始・停止 · ScreenCaptureKit · 30 fps H.264 mp4 · 9 Swift ファイル、1,472 行"],"面板 · 画面列表、麦克风下拉、两个声音开关，一个红色的开始录制按钮":["Panel · screen list, microphone popup, two audio switches and one red start button","パネル · 画面リスト、マイクのドロップダウン、2 つの音声スイッチ、赤い録画開始ボタン"],"放大查看 Ke Rec 面板截图":["Enlarge the Ke Rec panel screenshot","Ke Rec パネルのスクリーンショットを拡大表示"],"Ke Rec 面板：顶部 Ke Rec 与「录屏文件夹」按钮；画面组列出 Q28HG01 5120×3414（选中，带红勾）与 SANSUI 5120×2880 两块屏；麦克风组有系统默认下拉、录麦克风与录电脑声音（系统音频）两个开关；底部是红色的开始录制按钮，右侧标着 ⌥⌘R，下面是退出":["Ke Rec panel: title and “recordings folder” button on top; the screen group lists Q28HG01 5120×3414 (selected, red check) and SANSUI 5120×2880; the microphone group has a system default popup and two switches for microphone and computer audio; at the bottom the red start-recording button with ⌥⌘R on the right, and quit below","Ke Rec パネル：上部にタイトルと「録画フォルダ」ボタン。画面グループに Q28HG01 5120×3414（選択、赤いチェック）と SANSUI 5120×2880。マイクグループにシステム既定のドロップダウン、「マイクを録る」「パソコンの音声を録る」の 2 スイッチ。最下部に赤い録画開始ボタン（右に ⌥⌘R）、その下に終了"],"Ke Rec 应用图标":["Ke Rec app icon","Ke Rec アプリアイコン"],"Ke Rec 图标":["Ke Rec icon","Ke Rec アイコン"],"查看大图":["View larger image","拡大表示"],"关闭大图":["Close larger image","拡大表示を閉じる"],"返回 Ke Hub 首页":["Back to Ke Hub home","Ke Hub ホームへ戻る"],"Ke Hub 图标":["Ke Hub icon","Ke Hub アイコン"],"打开导航菜单":["Open navigation menu","ナビゲーションメニューを開く"],"本页目录":["On this page","このページの目次"]}};
+(function(){
+  var css = '.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(0,0,0,.055);flex-shrink:0;line-height:1}' +
+  '.lang-switch button{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;color:rgba(0,0,0,.55);font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}' +
+  '.lang-switch button:hover{color:#1d1d1f}' +
+  '.lang-switch button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.14)}' +
+  '.lang-switch .lang-flag{display:inline-flex;width:15px;height:10px;border-radius:2px;overflow:hidden;flex-shrink:0;line-height:0;box-shadow:0 0 0 .5px rgba(0,0,0,.18)}' +
+  '.lang-switch .lang-flag svg{width:100%;height:100%;display:block}' +
+  '.nav-menu>.lang-switch{margin-left:2px}' +
+  'html[data-ke-lang="en"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="ja"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="en"] .nav-inner,html[data-ke-lang="ja"] .nav-inner{max-width:1300px}' +
+  '@media(max-width:1300px){html[data-ke-lang="en"] .nav-links a[href^="#"],html[data-ke-lang="ja"] .nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:1080px){.nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:820px){.nav.open .lang-switch{align-self:flex-start;margin-top:2px}}' +
+  '@media(max-width:520px){.lang-switch{padding:2px;gap:0}.lang-switch button{padding:4px 5px;font-size:10.5px;gap:3px}.lang-switch .lang-flag{width:13.5px;height:9px}}';
+  var st=document.createElement('style'); st.id='ke-lang-style'; st.textContent=css; document.head.appendChild(st);
+})();
+(function(){
+  var L = window.__KE_LANG || 'zh';
+  var IDX = L === 'en' ? 0 : 1;
+  var D = window.KE_I18N || {leaf:{}, rich:[], attrs:{}};
+  var DYN = null;
+  if (window.KE_DYN && L !== 'zh') {
+    DYN = Object.create(null);
+    for (var dk in window.KE_DYN) {
+      if (Object.prototype.hasOwnProperty.call(window.KE_DYN, dk) && window.KE_DYN[dk]) DYN[dk] = window.KE_DYN[dk][IDX];
+    }
+  }
+  var leafMap = null, attrMap = null, richMap = null;
+
+  function has(o, k){ return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function nrm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  (function build(){
+    if (L === 'zh') return;
+    leafMap = Object.create(null);
+    for (var k in D.leaf) if (has(D.leaf, k)) leafMap[k] = D.leaf[k][IDX];
+    attrMap = Object.create(null);
+    for (var k2 in D.attrs) if (has(D.attrs, k2)) attrMap[k2] = D.attrs[k2][IDX];
+    richMap = Object.create(null);
+    (D.rich || []).forEach(function(r){ richMap[r[0]] = r[IDX + 1]; });
+  })();
+
+  window.KE_S = function(s){ return (DYN && has(DYN, s)) ? DYN[s] : s; };
+
+  window.KE_time = function(d){
+    var pad = function(n){ return String(n).padStart(2, '0'); };
+    var hh = pad(d.getHours()), mm = pad(d.getMinutes());
+    if (L === 'en') {
+      var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+      var me = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+      return we + ' ' + me + ' ' + d.getDate() + ' ' + hh + ':' + mm;
+    }
+    if (L === 'ja') {
+      var wj = ['日','月','火','水','木','金','土'][d.getDay()];
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + wj + '）' + hh + ':' + mm;
+    }
+    return null;
+  };
+
+  function appName(name){
+    if (DYN && has(DYN, name)) return DYN[name];
+    if (leafMap && has(leafMap, name)) return leafMap[name];
+    return name;
+  }
+
+  function patTranslate(s){
+    var m;
+    if (L === 'en') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' items');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 of ' + m[1] + ' selected';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'Permanently delete all ' + m[1] + ' items in the Trash?';
+      if (s.indexOf('已复制：') === 0) return 'Copied: ' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return 'Hide ' + appName(s.slice(3));
+      if (s.indexOf('退出 ') === 0) return 'Quit ' + appName(s.slice(3));
+      m = s.match(/^已打开「(.*)」$/); if (m) return 'Opened “' + m[1] + '”';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: app not found "' + m[1] + '". Available: ' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var ze = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  type help for available commands'); return ze !== s ? ze : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return we['日一二三四五六'.indexOf(m[3])] + ' ' + mo[parseInt(m[1], 10) - 1] + ' ' + parseInt(m[2], 10) + ', ' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · Deleted');
+      if (s.indexOf('旧笔记 · ') === 0) return 'Old note · ' + s.slice(6);
+      return null;
+    }
+    if (L === 'ja') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' 項目');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 / ' + m[1] + ' 項目を選択中';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'ゴミ箱内の ' + m[1] + ' 項目を完全に削除しますか？';
+      if (s.indexOf('已复制：') === 0) return 'コピーしました：' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return appName(s.slice(3)) + 'を隠す';
+      if (s.indexOf('退出 ') === 0) return appName(s.slice(3)) + 'を終了';
+      m = s.match(/^已打开「(.*)」$/); if (m) return '「' + m[1] + '」を開きました';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: アプリ「' + m[1] + '」が見つかりません。利用可能：' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var zj = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  help で利用可能なコマンドを表示'); return zj !== s ? zj : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var wj = ['日','月','火','水','木','金','土'];
+        return parseInt(m[1], 10) + '月' + parseInt(m[2], 10) + '日（' + wj['日一二三四五六'.indexOf(m[3])] + '）' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · 削除済み');
+      if (s.indexOf('旧笔记 · ') === 0) return '旧ノート · ' + s.slice(6);
+      return null;
+    }
+    return null;
+  }
+
+  function coreTranslate(raw){
+    if (!raw) return null;
+    if (DYN && has(DYN, raw)) return DYN[raw];
+    var key = raw.replace(/\s+/g, ' ').trim();
+    if (leafMap && has(leafMap, key)) return leafMap[key];
+    if (DYN && has(DYN, key)) return DYN[key];
+    if (DYN) { var p = patTranslate(key); if (p != null) return p; }
+    return null;
+  }
+
+  function translateText(node){
+    if (L === 'zh') return;
+    var v = node.nodeValue;
+    if (!v || !/\S/.test(v)) return;
+    if (DYN && has(DYN, v)) { var full = DYN[v]; if (full != null && full !== v) node.nodeValue = full; return; }
+    var m = v.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m) return;
+    var core = m[2];
+    if (!core) return;
+    var hit = coreTranslate(core);
+    if (hit != null) {
+      var nv = m[1] + String(hit) + m[3];
+      if (nv !== v) node.nodeValue = nv;
+    }
+  }
+
+  var ATTRS = ['alt', 'aria-label', 'title', 'placeholder', 'data-caption'];
+  function translateAttr(el, name){
+    if (L === 'zh' || !el || !el.getAttribute) return;
+    var v = el.getAttribute(name);
+    if (!v || !/\S/.test(v)) return;
+    var key = nrm(v);
+    var t = null;
+    if (attrMap && has(attrMap, key)) t = attrMap[key];
+    if (t == null && DYN) {
+      if (has(DYN, v)) t = DYN[v];
+      else if (has(DYN, key)) t = DYN[key];
+      else t = patTranslate(key);
+    }
+    if (t != null && t !== v) el.setAttribute(name, t);
+  }
+
+  var INLINE = {B:1, STRONG:1, EM:1, I:1, CODE:1, BR:1, SMALL:1, SUP:1, SUB:1, U:1};
+  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1, SVG:1, CANVAS:1, TEXTAREA:1};
+  function skipEl(el){
+    var tag = String(el.tagName || '').toUpperCase();
+    if (SKIP[tag]) return true;
+    if (el.id === 'ke-lang-switch' || el.hasAttribute('data-noi18n')) return true;
+    if (el.closest && el.closest('#ke-lang-switch,[data-noi18n]')) return true;
+    return false;
+  }
+
+  function applyElement(el){
+    if (!el || el.nodeType !== 1 || skipEl(el)) return;
+    if (attrMap || DYN) {
+      for (var i = 0; i < ATTRS.length; i++) translateAttr(el, ATTRS[i]);
+    }
+    var kids = el.children;
+    if (richMap && kids.length) {
+      var allInline = true;
+      for (var j = 0; j < kids.length; j++) { if (!INLINE[kids[j].tagName]) { allInline = false; break; } }
+      if (allInline) {
+        var rk = nrm(el.textContent);
+        if (has(richMap, rk)) { el.innerHTML = richMap[rk]; return; }
+      }
+    }
+    if (leafMap && kids.length) {
+      var onlyBr = true;
+      for (var b = 0; b < kids.length; b++) { if (kids[b].tagName !== 'BR') { onlyBr = false; break; } }
+      if (onlyBr) {
+        var lk = nrm(el.textContent);
+        if (has(leafMap, lk)) { el.textContent = leafMap[lk]; return; }
+      }
+    }
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1) applyElement(n);
+      else if (n.nodeType === 3) translateText(n);
+    }
+  }
+
+  function translateMeta(){
+    var tt = document.title || '';
+    var tk = nrm(tt);
+    if (attrMap && has(attrMap, tk)) document.title = attrMap[tk];
+    var metas = document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]');
+    for (var i = 0; i < metas.length; i++) translateAttr(metas[i], 'content');
+  }
+
+  var KE_FLAGS = {
+    cn: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffde00"><polygon points="5,2 5.67,4.07 7.85,4.07 6.09,5.35 6.76,7.43 5,6.15 3.24,7.43 3.91,5.35 2.15,4.07 4.33,4.07"/><polygon points="9.14,2.51 9.62,1.97 9.25,1.34 9.91,1.63 10.39,1.08 10.33,1.8 11,2.09 10.29,2.25 10.22,2.97 9.85,2.35"/><polygon points="11.01,4.14 11.66,3.82 11.56,3.1 12.07,3.62 12.72,3.3 12.38,3.95 12.88,4.47 12.17,4.34 11.83,4.99 11.73,4.27"/><polygon points="11.04,6.73 11.76,6.7 11.96,6 12.21,6.68 12.94,6.66 12.37,7.1 12.62,7.79 12.01,7.38 11.44,7.83 11.64,7.13"/><polygon points="9.22,8.38 9.9,8.63 10.35,8.06 10.32,8.79 11,9.05 10.3,9.24 10.26,9.96 9.87,9.36 9.16,9.55 9.62,8.98"/></g></svg>',
+    gb: '<svg viewBox="0 0 60 30"><clipPath id="ke-gb-s"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="ke-gb-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#ke-gb-s)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#ke-gb-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
+    jp: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>'
+  };
+
+  function setupSwitcher(){
+    if (document.getElementById('ke-lang-switch')) return;
+    var el = document.createElement('div');
+    el.id = 'ke-lang-switch'; el.className = 'lang-switch';
+    el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language');
+    var opts = [['zh', '中', '简体中文', 'cn'], ['en', 'EN', 'English', 'gb'], ['ja', '日', '日本語', 'jp']];
+    opts.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-lang', o[0]); b.title = o[2];
+      var fl = document.createElement('span');
+      fl.className = 'lang-flag'; fl.setAttribute('aria-hidden', 'true'); fl.innerHTML = KE_FLAGS[o[3]] || '';
+      b.appendChild(fl); b.appendChild(document.createTextNode(o[1]));
+      if (o[0] === L) b.className = 'on';
+      b.addEventListener('click', function(){ setLang(o[0]); });
+      el.appendChild(b);
+    });
+    var mr = document.querySelector('.menu-right');
+    if (mr) { mr.insertBefore(el, mr.firstChild); el.classList.add('lang-switch-bar'); return; }
+    var nl = document.getElementById('navLinks');
+    if (nl && nl.parentNode) { nl.parentNode.insertBefore(el, nl.nextSibling); return; }
+    if (document.body) document.body.insertBefore(el, document.body.firstChild);
+  }
+
+  function setLang(lang){
+    if (lang === L) return;
+    try { localStorage.setItem('ke-lang', lang); } catch(e){}
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', lang);
+      location.href = u.toString();
+    } catch(e) {
+      location.href = '?lang=' + encodeURIComponent(lang);
+    }
+  }
+
+  var obs = null;
+  function applyNode(n){
+    if (!n) return;
+    if (n.nodeType === 1) applyElement(n);
+    else if (n.nodeType === 3) translateText(n);
+  }
+  function startObserver(){
+    if (L === 'zh' || obs || !window.MutationObserver || !document.documentElement) return;
+    obs = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var a = 0; a < m.addedNodes.length; a++) applyNode(m.addedNodes[a]);
+        } else if (m.type === 'characterData') {
+          translateText(m.target);
+        } else if (m.type === 'attributes') {
+          translateAttr(m.target, m.attributeName);
+        }
+      }
+    });
+    obs.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['alt','title','aria-label','placeholder','data-caption']});
+  }
+
+  function ready(){
+    if (L !== 'zh') {
+      translateMeta();
+      if (document.body) applyElement(document.body);
+    }
+    setupSwitcher();
+    if (window.KE_DYNAMIC) startObserver();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+  else ready();
+})();
+</script>
+<!-- ke-i18n:end -->
+</head>
+<body>
+
+<!-- ============================================================
+     导航
+     ============================================================ -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html" aria-label="返回 Ke Hub 首页">
+      <img src="assets/icon.webp" width="21" height="21" alt="Ke Hub 图标">
+      <span>Ke Hub</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="打开导航菜单" aria-expanded="false"><span></span></button>
+    <div class="nav-menu" id="navMenu">
+      <nav class="crumbs" id="siteCrumbs" aria-label="站点导航"><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>首页</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop crumb-pop-wide" role="menu"><div class="crumb-col"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div><div class="crumb-col"><div class="crumb-gt">Skill</div><a class="crumb-item" role="menuitem" href="skills.html#ke-video-edit"><b>视频剪辑</b><small>本地口播视频剪辑流水线</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-lens"><b>视频洞察</b><small>视频总结与六维质量评分</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-publish"><b>投稿物料</b><small>B站 + 小红书投稿物料</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-media-crawler-ops"><b>爬虫运维</b><small>配置驱动的 Scrapy 采集</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-macos-desktop-control"><b>桌面操控</b><small>后台操控 macOS 原生 App</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-android-control"><b>安卓操控</b><small>KeAccess + ADB 操控手机平板</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-mijia-automation"><b>米家极客版</b><small>中枢网关规则与变量管理</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-job-hunt"><b>求职流水线</b><small>扫岗 → 评估 → 简历 → 面试</small></a></div></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>软件</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn is-cur" type="button" aria-haspopup="true" aria-expanded="false"><span>Ke Rec</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div></nav>
+      <nav class="nav-links" id="navLinks" aria-label="本页目录">
+        <a href="#panel">面板</a><a href="#record">录制链路</a><a href="#impl">工程实现</a><a href="#specs">规格</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================================================
+     Hero
+     ============================================================ -->
+<section class="hero">
+  <img class="hero-icon reveal" src="assets/kr-icon.webp" width="96" height="96" alt="Ke Rec 应用图标">
+  <div class="hero-eyebrow reveal"><i></i>macOS 原生 · 菜单栏 App · ScreenCaptureKit · Swift 6</div>
+  <h1 class="reveal" data-d="1">Ke Rec</h1>
+  <p class="tagline reveal" data-d="2">屏幕、麦克风、电脑声音，<br><em>一键录成 mp4。</em></p>
+  <p class="sub reveal" data-d="3">一个菜单栏录屏小工具：ScreenCaptureKit 的 SCStream + SCRecordingOutput 录整屏，30 fps H.264 mp4；系统声音与麦克风默认混成一条 48 kHz 立体声 AAC 音轨，录的就是你听到的。⌥⌘R 随时起停，面板里选屏幕、麦克风与两个声音开关。</p>
+  <div class="hero-cta reveal" data-d="3">
+    <a class="btn" href="#panel">探索全部功能</a>
+    <a class="link-more" href="#specs">查看技术规格 ›</a>
+  </div>
+  <a class="hero-back reveal" data-d="3" href="index.html">← 返回 Ke Hub 首页</a>
+
+  <div class="hero-shot reveal">
+    <div class="glow" aria-hidden="true"></div>
+    <button class="shot" type="button" data-caption="面板 · 画面列表、麦克风下拉、两个声音开关，一个红色的开始录制按钮" aria-label="放大查看 Ke Rec 面板截图">
+      <img src="assets/kr-panel.webp" width="824" height="916" alt="Ke Rec 面板：顶部 Ke Rec 与「录屏文件夹」按钮；画面组列出 Q28HG01 5120×3414（选中，带红勾）与 SANSUI 5120×2880 两块屏；麦克风组有系统默认下拉、录麦克风与录电脑声音（系统音频）两个开关；底部是红色的开始录制按钮，右侧标着 ⌥⌘R，下面是退出" fetchpriority="high" decoding="async">
+    </button>
+  </div>
+  <p class="hero-caption"><b>面板</b> · 屏幕列表带分辨率、麦克风下拉、两个声音开关、红色的开始录制按钮，右下角写着 ⌥⌘R</p>
+  <div class="scroll-cue" aria-hidden="true">
+    <span>向下滚动</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+<!-- ============================================================
+     数字条
+     ============================================================ -->
+<div class="stats">
+  <div class="stats-grid">
+    <div class="stat reveal"><b><span data-count="9">9</span> / <span data-count="1472">1,472</span></b><span>个源文件 / 行 Swift</span></div>
+    <div class="stat reveal" data-d="1"><b>30 fps</b><span>H.264 mp4，直接写文件</span></div>
+    <div class="stat reveal" data-d="2"><b>48 kHz</b><span>AAC 立体声：系统声音 + 麦克风混成一条轨</span></div>
+    <div class="stat reveal"><b><span data-count="2">2</span></b><span>块屏：5120×3414 与 5120×2880，按点 × 缩放取像素</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="1">1</span></b><span>个热键：⌥⌘R 开始 / 停止</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="0">0</span></b><span>个第三方依赖：SwiftPM 工程，纯系统框架</span></div>
+  </div>
+  <p class="stats-note">数据来自本机 ke-rec 源码（2027-01）：<code>9 个 Swift 文件 / 1,472 行</code> · <code>ScreenCaptureKit SCStream + SCRecordingOutput</code> · <code>macOS 15+</code></p>
+</div>
+<!-- ============================================================
+     01 · 面板（深色）
+     ============================================================ -->
+<section class="sec dark" id="panel">
+  <div class="sec-head">
+    <span class="eyebrow">01 · 面板</span>
+    <h2>点开菜单栏，<br>选屏、选麦、开录。</h2>
+    <p class="lede">全部操作都在一个面板里：画面列表、麦克风下拉、两个声音开关、一个红色大按钮，还有右上角的录屏文件夹。</p>
+  </div>
+
+  <div class="row reveal">
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="面板 · 画面列表、麦克风下拉、两个声音开关，一个红色的开始录制按钮" aria-label="放大查看 Ke Rec 面板截图">
+        <img src="assets/kr-panel.webp" width="824" height="916" alt="Ke Rec 面板：顶部 Ke Rec 与「录屏文件夹」按钮；画面组列出 Q28HG01 5120×3414（选中，带红勾）与 SANSUI 5120×2880 两块屏；麦克风组有系统默认下拉、录麦克风与录电脑声音（系统音频）两个开关；底部是红色的开始录制按钮，右侧标着 ⌥⌘R，下面是退出" loading="lazy" decoding="async">
+      </button>
+    </div>
+    <div class="row-text">
+      <div class="row-kicker">面板长这样</div>
+      <h3>选屏、选麦、点一下。</h3>
+      <p class="row-sub">面板打开就能录：⌥⌘R 同效，不打开面板也行。</p>
+      <ul class="checks">
+        <li>画面：列出每块屏幕和分辨率（Q28HG01 5120×3414、SANSUI 5120×2880），点一下选中，红勾是当前那块。</li>
+        <li>麦克风：下拉选输入设备，默认「系统默认」；下面两个开关——录麦克风、录电脑声音（系统音频），默认都开。</li>
+        <li>开始录制：一个红色大按钮，右边标着 ⌥⌘R；录制中菜单栏图标变红并计时，再按一次停止。</li>
+        <li>录屏文件夹：面板右上角直达 ~/Movies/录屏/，文件名是 录屏_YYYY-MM-DD_HH-mm-ss.mp4。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">一条音轨全录进去</span>
+      <h3>系统声音与麦克风混成一条轨。</h3>
+      <p>默认就是「系统声音 + 麦克风」混成一条 AAC 48 kHz 立体声音轨，不用后期对轨；excludesCurrentProcessAudio 开着，Ke Rec 自己的声音不会被录进去。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">像素 1:1，不缩水</span>
+      <h3>5K 屏录出来就是 5120 宽。</h3>
+      <p>像素按 NSScreen.frame × backingScaleFactor 算：Q28HG01 5120×3414、SANSUI 5120×2880。30 fps H.264 mp4，直接用 SCRecordingOutput 写文件。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     02 · 录制链路
+     ============================================================ -->
+<section class="sec" id="record">
+  <div class="sec-head">
+    <span class="eyebrow">02 · 录制链路</span>
+    <h2>ScreenCaptureKit，<br>系统级录制管线。</h2>
+    <p class="lede">不截帧、不转码循环：SCStream 直接接 SCRecordingOutput 写文件，声音与画面都在系统管线里完成。</p>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">SCStream + SCRecordingOutput</span>
+      <h3>系统怎么录，它就怎么录。</h3>
+      <p>ScreenCaptureKit 的 SCStream 直接接 SCRecordingOutput 写 mp4，不是一帧帧截屏再拼；30 fps H.264 一路写进 ~/Movies/录屏/。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">一次授权，之后直接录</span>
+      <h3>屏幕录制 + 麦克风两项权限。</h3>
+      <p>首次使用会要屏幕录制与麦克风权限；App 用固定证书 com.kelianwei.ke-rec 签名，重装不用重新授权。</p>
+    </article>
+    <article class="card reveal" data-d="2">
+      <span class="mini-tag">命令行也能录</span>
+      <h3>toggle / start / stop / status / panel</h3>
+      <p>ke-rec toggle 一键起停，ke-rec start / stop 精确控制，ke-rec status 看状态，ke-rec panel 打开面板；可执行文件就在 /Applications/Ke Rec.app/Contents/MacOS/ke-rec。</p>
+    </article>
+    <article class="card reveal" data-d="3">
+      <span class="mini-tag">录完就能找到</span>
+      <h3>~/Movies/录屏/录屏_日期_时间.mp4</h3>
+      <p>文件名按开始时间命名（录屏_YYYY-MM-DD_HH-mm-ss.mp4），面板右上角的「录屏文件夹」一键打开所在目录。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     03 · 工程实现
+     ============================================================ -->
+<section class="sec sec-alt" id="impl">
+  <div class="sec-head">
+    <span class="eyebrow">03 · 工程实现</span>
+    <h2>东西不多，<br>每一件都够用。</h2>
+    <p class="lede">Ke Rec 只做一件事：把屏幕、麦克风和电脑声音，快速地录成一个 mp4 文件。所以没有多余的设置，面板上就那几项。</p>
+  </div>
+
+  <div class="eng-grid">
+    <article class="eng reveal">
+      <span class="num">01</span>
+      <h3>9 个 Swift 文件，1,472 行</h3>
+      <p>SwiftUI + Swift 6，SwiftPM 工程，macOS 15+，零第三方依赖——录屏、音轨、面板、菜单栏都是系统框架。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">02</span>
+      <h3>菜单栏 App，一点就开</h3>
+      <p>常驻菜单栏，点开就是面板；录制中菜单栏图标变红并计时，再点一下停。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">03</span>
+      <h3>一条音轨，录满全部</h3>
+      <p>系统声音 + 麦克风默认混成一条 AAC 48 kHz 立体声音轨；excludesCurrentProcessAudio = true，App 自己的声音不录。</p>
+    </article>
+    <article class="eng reveal">
+      <span class="num">04</span>
+      <h3>像素按真实分辨率</h3>
+      <p>像素 = NSScreen.frame × backingScaleFactor：Q28HG01 5120×3414、SANSUI 5120×2880，5K 屏录出来就是 5K。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">05</span>
+      <h3>重打包不掉权限</h3>
+      <p>固定证书 com.kelianwei.ke-rec 签名，build.sh 一条命令重装到 /Applications/Ke Rec.app，屏幕录制与麦克风授权不用重给。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">06</span>
+      <h3>给脚本用的出口</h3>
+      <p>ke-rec toggle | start | stop | status | panel | help：同一份可执行文件，脚本、快捷键、终端都能调用。</p>
+    </article>
+  </div>
+  <p class="eng-foot">9 个 Swift 文件 · 1,472 行 · ScreenCaptureKit · SwiftPM · macOS 15+ · 零第三方依赖 · 30 fps H.264 · AAC 48 kHz</p>
+</section>
+<!-- ============================================================
+     04 · 规格
+     ============================================================ -->
+<section class="sec" id="specs">
+  <div class="sec-head">
+    <span class="eyebrow">04 · 规格</span>
+    <h2>一个热键，一个面板，<br>一张表看完。</h2>
+    <p class="lede">全局只占一个热键 ⌥⌘R；其余设置都在面板里，命令行与面板共用同一份可执行文件。</p>
+  </div>
+
+  <div class="spec-wrap reveal">
+    <table class="spec-table">
+      <thead>
+        <tr><th>入口 / 模块</th><th>快捷键</th><th>它做什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>开始 / 停止录制</td><td>⌥⌘R</td>
+          <td>任何地方都能按；录制中菜单栏图标变红并计时</td>
+        </tr>
+        <tr>
+          <td>面板</td><td>—</td>
+          <td>画面列表、麦克风下拉、录麦克风 / 录电脑声音两个开关、开始录制、录屏文件夹、退出</td>
+        </tr>
+        <tr>
+          <td>命令行</td><td>—</td>
+          <td>ke-rec toggle / start / stop / status / panel / help</td>
+        </tr>
+        <tr>
+          <td>保存位置</td><td>—</td>
+          <td>~/Movies/录屏/录屏_YYYY-MM-DD_HH-mm-ss.mp4</td>
+        </tr>
+        <tr>
+          <td>视频</td><td>—</td>
+          <td>30 fps · H.264 · mp4，SCRRecordingOutput 直接写</td>
+        </tr>
+        <tr>
+          <td>音频</td><td>—</td>
+          <td>系统声音 + 麦克风混成一条 AAC 48 kHz 立体声音轨</td>
+        </tr>
+        <tr>
+          <td>权限</td><td>—</td>
+          <td>屏幕录制 + 麦克风，固定证书签名，重装不掉授权</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="spec-chips">
+    <div class="spec-chip reveal"><b>9 个</b><span>源文件、1,472 行 Swift</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>30 fps</b><span>H.264 mp4，直接写文件</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>48 kHz</b><span>AAC 立体声：系统声 + 麦克风混一条</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>2 块</b><span>屏幕：5120×3414、5120×2880</span></div>
+    <div class="spec-chip reveal"><b>1 个</b><span>热键：⌥⌘R 起停</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>0 个</b><span>第三方依赖</span></div>
+  </div>
+  <p class="spec-note">本页界面截图来自本机运行的 Ke Rec，未做视觉合成或重绘。<br>界面里的数字是截图当时的真实状态。</p>
+</section>
+
+</main>
+
+<!-- ============================================================
+     页脚
+     ============================================================ -->
+<footer class="footer">
+  <img src="assets/kr-icon.webp" width="74" height="74" alt="Ke Rec 图标" loading="lazy">
+  <h2>Ke Rec</h2>
+  <p class="foot-tag">屏幕、麦克风、电脑声音，一键录成 mp4。<br>由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。</p>
+  <div class="foot-links">
+    <a href="#top">回到顶部 ↑</a>
+    <a href="#panel">面板</a>
+    <a href="#record">录制链路</a>
+    <a href="#impl">工程实现</a>
+    <a href="#specs">规格</a>
+    <a href="index.html">Ke Hub</a>
+    <a href="https://github.com/kelianwei" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+  <div class="foot-rule"></div>
+  <p class="foot-fine">SwiftUI · Swift 6 · ScreenCaptureKit · SwiftPM · macOS 15+ · 零第三方依赖<br>© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Rec</p>
+</footer>
+
+<!-- ============================================================
+     Lightbox
+     ============================================================ -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="查看大图">
+  <button class="lb-close" id="lbClose" type="button" aria-label="关闭大图">×</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(function () {
+  var doc = document.documentElement;
+  doc.classList.add('js');
+
+  /* ---------- 滚动揭示 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  var counters = document.querySelectorAll('[data-count]');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target) || target === 0 || reduceMotion) return;
+    var start = null, dur = 1300;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(target * eased);
+      el.textContent = val.toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString('en-US');
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          animateCount(e.target);
+          cio.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* ---------- 导航：高亮当前区块 / 移动端展开 ---------- */
+  var nav = document.getElementById('nav');
+  var navToggle = document.getElementById('navToggle');
+  var navMenu = document.getElementById('navMenu');
+  var navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  navMenu.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  var pageLinks = Array.prototype.slice.call(navLinks.querySelectorAll('a[href^="#"]'));
+  var sections = pageLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function updateActive() {
+    var y = window.scrollY + 120, cur = null;
+    sections.forEach(function (s) { if (s.offsetTop <= y) cur = s; });
+    pageLinks.forEach(function (a) {
+      a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur.id);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () { updateActive(); ticking = false; });
+    }
+  }, { passive: true });
+  updateActive();
+
+  /* ---------- Lightbox ---------- */
+  var lb = document.getElementById('lb');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lbClose = document.getElementById('lbClose');
+  var lastFocus = null;
+  function openLb(btn) {
+    var img = btn.querySelector('img');
+    if (!img) return;
+    lastFocus = btn;
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = btn.getAttribute('data-caption') || img.alt || '';
+    lb.classList.add('open');
+    document.body.classList.add('lb-open');
+    lbClose.focus();
+  }
+  function closeLb() {
+    lb.classList.remove('open');
+    document.body.classList.remove('lb-open');
+    lbImg.removeAttribute('src');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button.shot') : null;
+    if (btn) { openLb(btn); return; }
+    if (e.target === lb || e.target.closest('#lbClose')) closeLb();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeLb();
+  });
+})();
+</script>
+<script id="ke-crumbs-js">
+(function () {
+  function closeAll(except) {
+    var open = document.querySelectorAll('.crumb.is-open');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] === except) continue;
+      open[i].classList.remove('is-open');
+      var b = open[i].querySelector('.crumb-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var btn = t.closest ? t.closest('.crumb-btn') : null;
+    if (btn) {
+      var c = btn.closest('.crumb');
+      var willOpen = !c.classList.contains('is-open');
+      closeAll(c);
+      c.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      return;
+    }
+    var opt = t.closest ? t.closest('[data-work-opt]') : null;
+    if (opt) {
+      e.preventDefault();
+      var panel = opt.closest('.work-panel');
+      if (panel) {
+        var key = opt.getAttribute('data-work-opt');
+        var panes = panel.querySelectorAll('.work-pane');
+        for (var i = 0; i < panes.length; i++) panes[i].classList.toggle('is-on', panes[i].getAttribute('data-work-pane') === key);
+        var items = panel.querySelectorAll('[data-work-opt]');
+        for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-cur', items[j] === opt);
+      }
+      closeAll(null);
+      return;
+    }
+    if (t.closest && t.closest('.crumb-item')) { closeAll(null); return; }
+    if (!(t.closest && t.closest('.crumb'))) closeAll(null);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+})();
+</script>
+<script id="ke-doubao-page-links">
+(function(){
+  var h = location.hostname;
+  if (!/(\.doubao\.link|\.feishu\.link)$/.test(h)) return;
+  var map = {
+    'index.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2',
+    'skills.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc',
+    'local-chat.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg',
+    'ke-browser.html': 'https://kelianwei.github.io/ke-browser.html',
+    'ke-mark.html': 'https://kelianwei.github.io/ke-mark.html',
+    'ke-rec.html': 'https://kelianwei.github.io/ke-rec.html',
+    'ke-vault.html': 'https://kelianwei.github.io/ke-vault.html'
+  };
+  var links = document.querySelectorAll('a[href]');
+  for (var i = 0; i < links.length; i++) {
+    var a = links[i], href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('//') === 0 || /^[a-zA-Z][\w+.-]*:/.test(href)) continue;
+    var m = href.match(/^(?:\.\.?\/)*([^?#]+)([?#].*)?$/);
+    if (!m) continue;
+    var path = m[1], tail = m[2] || '';
+    if (path.indexOf('resume/') === 0) {
+      a.setAttribute('href', 'https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8' + tail);
+    } else if (map[path]) {
+      a.setAttribute('href', map[path] + tail);
+    }
+  }
+})();
+</script>
+</body>
+</html>

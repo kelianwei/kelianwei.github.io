@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no" class="notranslate">
+<head>
+<meta name="google" content="notranslate">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ke Vault — 自研的轻量密码库</title>
+<meta name="description" content="Ke Vault 是一个自研密码库：Mac 上无窗口常驻的 kevaultd 管加密与同步，手机和平板用无桌面图标的 App 自动填充；PBKDF2-HMAC-SHA256 310,000 次 + AES-256-GCM，自签 HTTPS + 证书固定 + 每设备令牌，TOTP 两步验证、5 分钟自动锁定；不依赖 Bitwarden、WireGuard、Vaultwarden、Caddy 或 Docker，0 元。">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Ke Vault — 自己写的密码库：Mac 上常驻，手机上自动填">
+<meta property="og:description" content="PBKDF2 310,000 次 · AES-256-GCM · 自签 HTTPS + 证书固定 · TOTP · 5 分钟自动锁定 · 0 元">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://kelianwei.github.io/ke-vault.html">
+<link rel="icon" type="image/webp" href="assets/kv-icon.webp">
+<link rel="apple-touch-icon" href="assets/kv-icon.webp">
+<style>
+/* ============================================================
+   变量与基础
+   ============================================================ */
+:root{
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --line:rgba(0,0,0,.1);
+  --line-2:rgba(0,0,0,.06);
+  --bg:#ffffff;
+  --bg-alt:#f5f5f7;
+  --bg-dark:#000000;
+  --card-dark:#101013;
+  --accent:#5856f5;
+  --accent-2:#8b5cf6;
+  --accent-3:#ec4899;
+  --grad:linear-gradient(120deg,#4f46e5 0%,#8b5cf6 52%,#ec4899 100%);
+  --grad-soft:linear-gradient(120deg,#6d6af8 0%,#a78bfa 52%,#f472b6 100%);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+  font-feature-settings:"tnum" 0;
+}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+section{scroll-margin-top:56px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* ============================================================
+   导航
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:48px;
+  background:rgba(251,251,253,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.nav-inner{max-width:1120px;margin:0 auto;height:100%;padding:0 22px;display:flex;align-items:center;gap:16px}
+.nav-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.nav-brand img{width:21px;height:21px;border-radius:6px}
+.nav-menu{display:flex;align-items:center;gap:16px;flex:1;min-width:0;margin-left:2px}
+/* 面包屑下拉：全站统一的站点导航（首页 / Skill / 软件） */
+.crumbs{display:flex;align-items:center;gap:0;white-space:nowrap;position:relative;min-width:0}
+.crumb{position:relative}
+.crumb-btn{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:8px;font-family:inherit;font-size:12.5px;line-height:1.45;color:rgba(0,0,0,.62);cursor:pointer;transition:background .15s,color .15s}
+.crumb-btn:hover{color:var(--ink);background:rgba(0,0,0,.055)}
+.crumb-btn[aria-expanded="true"]{color:var(--ink);background:rgba(0,0,0,.08)}
+.crumb-btn.is-cur{color:var(--ink);font-weight:600}
+.crumb-cv{flex:none;width:9px;height:9px;opacity:.5;transition:transform .18s}
+.crumb-btn[aria-expanded="true"] .crumb-cv{transform:rotate(180deg)}
+.crumb-sep{color:rgba(0,0,0,.24);font-size:11px;padding:0 1px;user-select:none}
+.crumb-pop{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:250px;max-width:340px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06);padding:6px;z-index:90;max-height:min(74vh,560px);overflow:auto}
+.crumb.is-open .crumb-pop{display:block}
+.crumb-pop.crumb-pop-wide{grid-template-columns:1fr 1fr;gap:0 6px;width:560px;max-width:none}
+.crumb.is-open .crumb-pop.crumb-pop-wide{display:grid}
+.crumb-col{display:flex;flex-direction:column;gap:1px;min-width:0}
+.crumb-gt{font-size:11px;font-weight:600;color:var(--ink-3);padding:7px 10px 3px;letter-spacing:.02em}
+.crumb-item{display:block;padding:6px 10px 7px;border-radius:9px}
+.crumb-item:hover{background:rgba(0,0,0,.05)}
+.crumb-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.crumb-item small{display:block;font-size:11px;color:var(--ink-2);line-height:1.4;margin-top:1px;white-space:normal}
+.crumb-item.is-cur b::after{content:"✓";font-size:10.5px;color:var(--accent);font-weight:700}
+/* 本页目录：只放页内锚点 */
+.nav-links{display:flex;align-items:center;gap:22px;margin-left:auto}
+.nav-links a{font-size:12px;color:rgba(0,0,0,.66);transition:color .2s;white-space:nowrap}
+.nav-links a:hover{color:var(--accent)}
+.nav-links a.active{color:var(--accent);font-weight:600}
+.nav-links a.nav-cta{
+  border:1px solid rgba(0,0,0,.28);border-radius:980px;padding:3px 12px 4px;
+  transition:all .2s;
+}
+.nav-links a.nav-cta:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-toggle{
+  display:none;margin-left:auto;width:34px;height:34px;border:0;background:transparent;
+  cursor:pointer;align-items:center;justify-content:center;border-radius:8px;
+}
+.nav-toggle span{display:block;width:17px;height:1.5px;background:var(--ink);position:relative}
+.nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:17px;height:1.5px;background:var(--ink);transition:transform .25s}
+.nav-toggle span::before{top:-5.5px}
+.nav-toggle span::after{top:5.5px}
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero{position:relative;padding:112px 0 0;text-align:center;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;left:50%;top:-260px;width:1500px;height:1100px;transform:translateX(-50%);
+  background:
+    radial-gradient(520px 360px at 28% 34%,rgba(88,86,245,.20),transparent 68%),
+    radial-gradient(520px 360px at 72% 28%,rgba(236,72,153,.15),transparent 68%),
+    radial-gradient(640px 420px at 50% 58%,rgba(56,189,248,.13),transparent 70%);
+  filter:blur(24px);pointer-events:none;z-index:-1;
+}
+.hero-icon{
+  width:88px;height:88px;border-radius:21px;margin:0 auto 22px;
+  box-shadow:0 22px 50px -12px rgba(88,86,245,.45),0 4px 12px rgba(0,0,0,.12);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--accent);
+  background:rgba(88,86,245,.08);border:1px solid rgba(88,86,245,.18);
+  padding:6px 14px;border-radius:980px;margin-bottom:22px;
+}
+.hero-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1{
+  margin:0;font-size:clamp(48px,8vw,104px);line-height:1.02;font-weight:700;
+  letter-spacing:-.045em;
+}
+.hero .tagline{
+  margin:18px auto 0;max-width:1020px;padding:0 20px;
+  font-size:clamp(21px,2.9vw,38px);line-height:1.18;font-weight:600;letter-spacing:-.03em;
+}
+.hero .tagline em{
+  font-style:normal;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{
+  margin:18px auto 0;max-width:820px;padding:0 24px;
+  font-size:clamp(16px,1.5vw,19px);line-height:1.62;color:var(--ink-2);
+}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:28px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--grad);color:#fff;font-size:16px;font-weight:600;
+  padding:12px 26px;border-radius:980px;
+  box-shadow:0 12px 30px -8px rgba(88,86,245,.55);
+  transition:transform .25s var(--ease),box-shadow .25s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(88,86,245,.65)}
+.link-more{color:var(--accent);font-size:16px;font-weight:500}
+.link-more:hover{text-decoration:underline}
+.hero-back{display:inline-block;margin-top:18px;font-size:13.5px;color:var(--ink-3);transition:color .2s}
+.hero-back:hover{color:var(--accent)}
+.hero-shot{margin:48px auto 0;max-width:1220px;padding:0 24px;position:relative}
+.hero-shot .glow{
+  position:absolute;left:12%;right:12%;bottom:-6%;height:55%;border-radius:50%;
+  background:linear-gradient(90deg,rgba(88,86,245,.35),rgba(236,72,153,.3));
+  filter:blur(80px);z-index:-1;opacity:.55;
+}
+.shot{
+  display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;
+  border-radius:16px;overflow:hidden;position:relative;
+  box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 24px -6px rgba(0,0,0,.12),0 42px 90px -22px rgba(0,0,0,.32);
+  transition:transform .5s var(--ease),box-shadow .5s;
+  text-align:left;
+}
+.hero-shot .shot{transform-origin:50% 100%}
+.hero-shot .shot:hover{transform:translateY(-3px)}
+.shot:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.hero-caption{
+  margin:22px auto 0;font-size:14px;color:var(--ink-3);text-align:center;padding:0 24px;
+}
+.hero-caption b{color:var(--ink-2);font-weight:600}
+.scroll-cue{
+  display:flex;flex-direction:column;align-items:center;gap:4px;margin:26px auto 0;
+  font-size:12px;color:var(--ink-3);letter-spacing:.08em;
+}
+.scroll-cue svg{animation:bounce 2.2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(5px);opacity:1}}
+
+/* ============================================================
+   数据条
+   ============================================================ */
+.stats{background:var(--bg-alt);padding:74px 0 70px;margin-top:90px}
+.stats-grid{
+  max-width:1180px;margin:0 auto;padding:0 24px;
+  display:grid;grid-template-columns:repeat(3,1fr);row-gap:44px;
+}
+.stat{padding:4px 36px;border-left:1px solid var(--line)}
+.stat:nth-child(3n+1){border-left:0;padding-left:8px}
+.stat b{
+  display:block;font-size:clamp(42px,4.8vw,64px);line-height:1;font-weight:700;letter-spacing:-.035em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.stat b small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:4px}
+.stat > span{display:block;margin-top:12px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.stats-note{
+  max-width:1180px;margin:44px auto 0;padding:22px 24px 0;
+  border-top:1px solid var(--line);font-size:14px;color:var(--ink-3);text-align:center;line-height:1.9;
+}
+.stats-note code{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+  background:rgba(0,0,0,.05);padding:2px 7px;border-radius:6px;margin:0 2px;
+}
+
+/* ============================================================
+   通用区块
+   ============================================================ */
+.sec{padding:150px 0}
+.sec-alt{background:var(--bg-alt)}
+.dark{background:var(--bg-dark);color:#f5f5f7}
+.dark .lede,.dark .sec-sub{color:#a1a1a6}
+.sec-head{max-width:940px;margin:0 auto 78px;padding:0 24px;text-align:center}
+.eyebrow{
+  display:inline-block;margin-bottom:16px;
+  font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--accent);
+}
+.dark .eyebrow{
+  background:var(--grad-soft);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sec-head h2{
+  margin:0;font-size:clamp(36px,5.4vw,72px);line-height:1.07;font-weight:700;letter-spacing:-.04em;
+}
+.lede{
+  margin:24px auto 0;max-width:820px;
+  font-size:clamp(17px,1.8vw,22px);line-height:1.6;color:var(--ink-2);
+}
+.sec-head .lede{padding:0 8px}
+
+/* 揭示动画 */
+.js .reveal{opacity:0;transform:translateY(30px);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal[data-d="1"]{transition-delay:.09s}
+.js .reveal[data-d="2"]{transition-delay:.18s}
+.js .reveal[data-d="3"]{transition-delay:.27s}
+
+/* ============================================================
+   深色 bento
+   ============================================================ */
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.tile{
+  background:linear-gradient(180deg,#141418 0%,#0b0b0d 100%);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:30px;padding:30px 30px 38px;
+  position:relative;overflow:hidden;
+}
+.tile::before{
+  content:"";position:absolute;inset:0 0 auto;height:220px;pointer-events:none;
+  background:radial-gradient(520px 200px at 50% 0%,rgba(99,102,241,.16),transparent 72%);
+}
+.tile-full{grid-column:1 / -1}
+.tile .shot{
+  border-radius:14px;position:relative;z-index:1;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -18px rgba(0,0,0,.85),0 0 90px -30px rgba(124,58,237,.45);
+}
+.tile .shot:hover{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 36px 70px -18px rgba(0,0,0,.9),0 0 110px -26px rgba(124,58,237,.6)}
+.tile-text{position:relative;z-index:1;margin:34px auto 0;text-align:center;max-width:780px}
+.tile-half .tile-text{text-align:left;margin-left:0;margin-right:0;max-width:none}
+.tile h3{margin:0;font-size:clamp(23px,2.2vw,30px);font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.tile p{margin:12px 0 0;font-size:16px;line-height:1.72;color:#a1a1a6}
+.tile-tag{
+  display:inline-block;margin-bottom:14px;font-size:12px;font-weight:600;letter-spacing:.08em;
+  color:#c4b5fd;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.32);
+  padding:4px 11px;border-radius:980px;
+}
+.tile-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.tile-half .tile-points{justify-content:flex-start}
+.tile-points span{
+  font-size:12.5px;color:#d4d4d8;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);padding:4px 11px;border-radius:980px;white-space:nowrap;
+}
+
+/* ============================================================
+   行式布局
+   ============================================================ */
+.row{
+  max-width:var(--maxw);margin:0 auto 118px;padding:0 24px;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:58px;align-items:center;
+}
+.row:last-child{margin-bottom:0}
+.grid-2 + .row{margin-top:118px}
+.row-rev{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+.row-rev .row-text{order:2}
+.row-rev .row-visual{order:1}
+.row-kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;
+  color:var(--accent);margin-bottom:14px;
+}
+.row-kicker i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.row h3{margin:0;font-size:clamp(28px,3.3vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.row .row-sub{margin:12px 0 0;font-size:clamp(16px,1.5vw,19px);font-weight:500;color:var(--ink);line-height:1.5}
+.row p{margin:14px 0 0;font-size:16.5px;line-height:1.75;color:var(--ink-2)}
+.checks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:11px}
+.checks li{
+  position:relative;padding-left:26px;font-size:15.5px;line-height:1.65;color:#3a3a3c;
+}
+.checks li::before{
+  content:"";position:absolute;left:0;top:.52em;width:14px;height:14px;border-radius:50%;
+  background:rgba(88,86,245,.12);
+}
+.checks li::after{
+  content:"";position:absolute;left:4.2px;top:calc(.52em + 4.2px);width:5.6px;height:3.2px;
+  border-left:1.6px solid var(--accent);border-bottom:1.6px solid var(--accent);
+  transform:rotate(-45deg);
+}
+.checks li code,.card p code,.eng p code,.spec-note code{
+  font-family:var(--mono);font-size:12.5px;background:rgba(0,0,0,.055);padding:1.5px 6px;border-radius:5px;color:#3a3a3c;
+}
+.dark .checks li{color:#c7c7cc}
+.dark .checks li::before{background:rgba(139,92,246,.22)}
+.dark .checks li::after{border-color:#c4b5fd}
+
+/* 卡片网格（2 列） */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.card{
+  background:#fff;border-radius:28px;padding:30px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 44px -20px rgba(0,0,0,.16);
+}
+.card .shot{margin-bottom:26px}
+.card h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.card p{margin:12px 0 0;font-size:15.5px;line-height:1.72;color:var(--ink-2)}
+.card .mini-tag{
+  display:inline-block;margin-bottom:12px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  color:var(--accent);background:rgba(88,86,245,.08);padding:4px 10px;border-radius:980px;
+}
+.card + .card .mini-tag{margin-top:0}
+
+/* ============================================================
+   工程实现
+   ============================================================ */
+.arch{
+  max-width:var(--maxw);margin:0 auto 56px;padding:26px;
+  background:var(--bg-alt);border-radius:28px;
+}
+.arch-row{display:flex;align-items:stretch;gap:10px}
+.arch-row + .arch-row{margin-top:14px}
+.arch-box{
+  flex:1;min-width:0;background:#fff;border:1px solid var(--line-2);border-radius:16px;
+  padding:16px 16px 15px;box-shadow:0 8px 22px -16px rgba(0,0,0,.25);
+}
+.arch-box b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.arch-box small{display:block;margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.arch-tag{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);
+  margin-bottom:6px;text-transform:uppercase;
+}
+.arch-box-accent{
+  background:linear-gradient(160deg,#141418,#0b0b0d);border-color:transparent;color:#f5f5f7;
+  box-shadow:0 18px 40px -16px rgba(88,86,245,.55);
+}
+.arch-box-accent .arch-tag{color:#c4b5fd}
+.arch-box-accent small{color:#a1a1a6}
+.arch-arrow{
+  flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink-3);font-size:16px;font-weight:600;
+}
+.arch-note{
+  margin:16px 4px 0;font-size:13px;color:var(--ink-2);line-height:1.7;
+}
+.arch-note b{color:var(--ink);font-weight:600}
+
+.eng-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.eng{
+  background:#fff;border:1px solid var(--line-2);border-radius:24px;padding:26px 26px 28px;
+  box-shadow:0 14px 34px -24px rgba(0,0,0,.22);
+}
+.eng .num{
+  display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px;
+}
+.eng h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.eng p{margin:10px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+.eng-foot{
+  max-width:var(--maxw);margin:36px auto 0;padding:0 24px;text-align:center;
+  font-size:14px;color:var(--ink-3);line-height:1.9;
+}
+
+/* ============================================================
+   规格表
+   ============================================================ */
+.spec-wrap{padding:0 24px;overflow-x:auto}
+.spec-table{
+  width:100%;max-width:var(--maxw);margin:0 auto;border-collapse:collapse;
+  background:#fff;border-radius:24px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 24px 54px -30px rgba(0,0,0,.22);
+  table-layout:fixed;
+}
+.spec-table th{
+  text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-3);
+  padding:16px 22px;border-bottom:1px solid var(--line);
+}
+.spec-table th:nth-child(1){width:22%}
+.spec-table th:nth-child(2){width:12%}
+.spec-table td{
+  padding:18px 22px;border-bottom:1px solid var(--line-2);vertical-align:top;
+  font-size:15px;line-height:1.65;color:var(--ink-2);
+}
+.spec-table tr:last-child td{border-bottom:0}
+.spec-table td:first-child{font-weight:700;color:var(--ink);font-size:15.5px;letter-spacing:-.01em}
+.spec-table td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap;padding-top:20px}
+.spec-chips{
+  max-width:var(--maxw);margin:40px auto 0;padding:0 24px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+}
+.spec-chip{
+  background:#fff;border-radius:16px;padding:18px 18px 16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -18px rgba(0,0,0,.2);
+}
+.spec-chip b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.spec-chip span{display:block;margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.spec-note{
+  max-width:var(--maxw);margin:30px auto 0;padding:0 24px;
+  font-size:13.5px;color:var(--ink-3);line-height:1.85;text-align:center;
+}
+
+/* ============================================================
+   页脚
+   ============================================================ */
+.footer{background:#000;color:#f5f5f7;padding:96px 0 46px;text-align:center}
+.footer img{width:74px;height:74px;border-radius:18px;margin:0 auto 22px;box-shadow:0 18px 44px -12px rgba(124,58,237,.55)}
+.footer h2{margin:0;font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:-.035em;line-height:1.1}
+.footer .foot-tag{margin:14px auto 0;max-width:620px;font-size:16px;color:#a1a1a6;line-height:1.7;padding:0 24px}
+.foot-links{display:flex;justify-content:center;gap:28px;margin-top:30px;font-size:14px;flex-wrap:wrap}
+.foot-links a{color:#d2d2d7;transition:color .2s}
+.foot-links a:hover{color:#fff}
+.foot-rule{width:min(760px,86vw);height:1px;background:rgba(255,255,255,.14);margin:52px auto 26px}
+.foot-fine{font-size:12.5px;color:#86868b;line-height:1.9;padding:0 24px}
+.foot-fine b{color:#a1a1a6;font-weight:500}
+
+/* ============================================================
+   Lightbox
+   ============================================================ */
+.lb{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(0,0,0,.88);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.lb.open{display:flex}
+.lb figure{margin:0;max-width:min(1540px,95vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+.lb img{
+  max-width:100%;max-height:82vh;width:auto;height:auto;border-radius:14px;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);background:#0b0b0d;
+}
+.lb figcaption{font-size:14px;color:#d2d2d7;text-align:center;line-height:1.6;max-width:780px}
+.lb-close{
+  position:absolute;top:18px;right:22px;width:42px;height:42px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer;
+  transition:background .2s;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+body.lb-open{overflow:hidden}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width:1000px){
+  .nav-links{gap:13px}
+  .crumb-btn{padding:4px 7px 5px;font-size:12px}
+  .crumb-pop.crumb-pop-wide{width:520px}
+  .nav-menu{gap:12px}
+  .nav-inner{gap:12px}
+  .row,.row-rev{grid-template-columns:1fr;gap:34px;margin-bottom:84px}
+  .row-rev .row-text{order:1}
+  .row-rev .row-visual{order:2}
+  .eng-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(3,1fr)}
+  .arch-row{flex-wrap:wrap}
+  .arch-box{flex:1 1 calc(50% - 22px)}
+  .arch-arrow{display:none}
+  .arch-row-alt .arch-box:last-child{display:none}
+}
+@media (max-width:960px){
+  .nav-links a[href^="#"]{display:none}
+}
+@media (max-width:820px){
+  .nav-toggle{display:flex}
+  .nav-menu{display:none}
+  .nav.open .nav-menu{
+    display:flex;position:absolute;top:48px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:14px;margin:0;padding:14px 22px 18px;
+    background:#fbfbfd;
+    box-shadow:0 22px 44px -18px rgba(0,0,0,.28);
+    border-bottom:1px solid var(--line);
+  }
+  .nav.open .crumbs{flex-wrap:wrap;gap:2px}
+  .nav.open .crumb-btn{padding:8px 12px;font-size:15px;background:rgba(0,0,0,.055)}
+  .nav.open .crumb-btn.is-cur{background:var(--ink);color:#fff}
+  .nav.open .crumb-sep{display:none}
+  .nav.open .crumb-pop{position:static;display:none;min-width:0;max-width:none;width:auto;border:0;box-shadow:none;background:transparent;padding:0 0 4px 10px;max-height:none;overflow:visible}
+  .nav.open .crumb.is-open .crumb-pop{display:block}
+  .nav.open .crumb-pop.crumb-pop-wide{grid-template-columns:1fr}
+  .nav.open .crumb.is-open .crumb-pop.crumb-pop-wide{display:block}
+  .nav.open .nav-links{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+  .nav.open .nav-links a{padding:12px 0;font-size:15px;border-bottom:1px solid var(--line-2)}
+  .nav.open .nav-links a[href^="#"]{display:block}
+  .nav.open .nav-links a:last-child{border-bottom:0}
+  .nav.open .nav-links a.nav-cta{border:0;border-radius:0;margin-top:4px;color:var(--accent);font-weight:600}
+  .bento{grid-template-columns:1fr;gap:20px}
+  .grid-2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr);row-gap:32px}
+  .stat{padding:2px 18px}
+  .stat:nth-child(3n+1){border-left:0;padding-left:18px}
+  .stat:nth-child(2n+1){border-left:0;padding-left:4px}
+  .sec{padding:104px 0}
+  .sec-head{margin-bottom:52px}
+  .hero{padding-top:110px}
+  .tile{padding:22px 20px 28px;border-radius:24px}
+  .tile-text{margin-left:auto;margin-right:auto}
+  .card{padding:22px 20px 26px;border-radius:24px}
+  .spec-table{table-layout:auto;min-width:640px}
+  .spec-chip b{font-size:22px}
+}
+@media (max-width:560px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(2,1fr)}
+  .eng-grid{grid-template-columns:1fr}
+  .arch-box{flex:1 1 100%}
+  .hero-cta{gap:16px}
+  .hero-eyebrow{font-size:11.5px;padding:5px 12px;line-height:1.6;border-radius:18px;max-width:calc(100% - 32px)}
+  .sec-head h2{font-size:32px}
+  .tile-text{margin-top:24px}
+  .lb{padding:14px}
+  .lb img{max-height:76vh}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue svg{animation:none}
+  .shot,.btn{transition:none}
+}
+</style>
+<!-- 隐藏豆包 Link 平台注入的「豆包 AI 生成」水印（平台浮层，不在页面内容里） -->
+<style id="ke-no-doubao-watermark">
+#miaoda-html-comment,
+iframe[src^="https://comment.doubao.link/"],
+#ccm-html-header-ssr,
+[data-ccm-header-backdrop]{display:none!important}
+</style>
+<script id="ke-no-doubao-watermark-js">
+(function(){
+  var MARK='style[data-ke-no-watermark]';
+  var CSS='.ccm-header-watermark{display:none!important}';
+  function inject(sr){
+    if(!sr) return;
+    if(!sr.querySelector(MARK)){
+      var st=document.createElement('style');
+      st.setAttribute('data-ke-no-watermark','');
+      st.textContent=CSS;
+      sr.appendChild(st);
+    }
+    var wm=sr.querySelector('.ccm-header-watermark');
+    if(wm) wm.style.setProperty('display','none','important');
+    if(!sr.__keWmWatch){
+      try{
+        sr.__keWmWatch=new MutationObserver(function(){
+          if(!sr.querySelector(MARK)) inject(sr);
+        });
+        sr.__keWmWatch.observe(sr,{childList:true,subtree:true});
+      }catch(e){}
+    }
+  }
+  function scan(){
+    document.querySelectorAll('#ccm-html-header-ssr,[data-miaoda-overlay]').forEach(function(el){
+      if(el.shadowRoot) inject(el.shadowRoot);
+    });
+    var f=document.getElementById('miaoda-html-comment');
+    if(f && f.style.display!=='none') f.style.setProperty('display','none','important');
+  }
+  scan();
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','src']});
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',scan);
+  window.addEventListener('load',scan);
+  document.addEventListener('visibilitychange',scan);
+  setInterval(scan,1000);
+})();
+</script>
+
+<!-- ke-i18n:start -->
+<script id="ke-i18n-boot">
+(function(){
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(e){}
+  if (q) { q=String(q).toLowerCase(); if (q!=='zh'&&q!=='en'&&q!=='ja') q=null; }
+  var s=null; try{ s=localStorage.getItem('ke-lang'); }catch(e){}
+  if (s) { s=String(s).toLowerCase(); if (s!=='zh'&&s!=='en'&&s!=='ja') s=null; }
+  var lang=q||s||'zh';
+  window.__KE_LANG=lang;
+  document.documentElement.lang = lang==='zh'?'zh-CN':(lang==='ja'?'ja':'en');
+  document.documentElement.setAttribute('data-ke-lang',lang);
+  if (q) { try{ localStorage.setItem('ke-lang',lang); }catch(e){} }
+})();
+window.KE_I18N={"leaf":{"首页":["Home","ホーム"],"软件":["Software","ソフトウェア"],"Skill":["Skill","スキル"],"一个窗口，装下你和 AI 的全部工作流":["One window for your whole workflow with AI","ひとつのウィンドウに、あなたと AI のワークフローを"],"给自己用的 Mac 极简浏览器":["A minimal Mac browser built for myself","自分用の Mac ミニマルブラウザ"],"截屏框选写一句，AI 自动改":["Screenshot, mark it, say a word — AI fixes it","スクショを囲んで一言書けば、AI が直す"],"整屏 + 麦克风 + 电脑声音录成 mp4":["Screen + mic + system audio, straight to mp4","画面・マイク・システム音声を 1 本の mp4 に"],"自研密码库：常驻服务 + 手机自动填充":["Home-grown vault: daemon + phone autofill","自作パスワード保管庫：常駐サービス＋スマホ自動入力"],"接上 Ollama，和本机模型聊天干活":["Connect Ollama and chat with local models doing real work","Ollama につないで、ローカルモデルと会話しながら仕事"],"本地口播视频剪辑流水线":["Local talking-head video editing pipeline","ローカルでのトーク動画編集パイプライン"],"视频总结与六维质量评分":["Video summaries with six-axis quality scores","動画まとめと 6 軸の品質スコア"],"B站 + 小红书投稿物料":["Bilibili + Xiaohongshu publishing kit","B 站＋小紅書の投稿素材"],"配置驱动的 Scrapy 采集":["Config-driven Scrapy crawling","設定駆動の Scrapy 収集"],"后台操控 macOS 原生 App":["Drive native macOS apps in the background","macOS ネイティブアプリをバックグラウンド操作"],"KeAccess + ADB 操控手机平板":["KeAccess + ADB control for phones and tablets","KeAccess＋ADB でスマホ・タブレットを操作"],"中枢网关规则与变量管理":["Rules and variables for the Mi Home hub gateway","中核ゲートウェイのルールと変数を管理"],"扫岗 → 评估 → 简历 → 面试":["Scan → assess → resume → interview","求人探し → 評価 → 履歴書 → 面接"],"本地模型对话":["Local Model Chat","ローカルモデルチャット"],"视频剪辑":["Video Editing","動画編集"],"视频洞察":["Video Insights","動画インサイト"],"投稿物料":["Publishing Kit","投稿素材"],"爬虫运维":["Crawler Ops","クローラー運用"],"桌面操控":["Desktop Control","デスクトップ操作"],"安卓操控":["Android Control","Android 操作"],"米家极客版":["Mijia Geek Edition","米家極客版"],"求职流水线":["Job-Hunt Pipeline","就職パイプライン"],"Ke Vault — 自研的轻量密码库":["Ke Vault — a lightweight password vault I wrote myself","Ke Vault — 自作の軽量パスワード保管庫"],"Ke Vault 是一个自研密码库：Mac 上无窗口常驻的 kevaultd 管加密与同步，手机和平板用无桌面图标的 App 自动填充；PBKDF2-HMAC-SHA256 310,000 次 + AES-256-GCM，自签 HTTPS + 证书固定 + 每设备令牌，TOTP 两步验证、5 分钟自动锁定；不依赖 Bitwarden、WireGuard、Vaultwarden、Caddy 或 Docker，0 元。":["Ke Vault is a password vault written from scratch: a windowless kevaultd daemon on the Mac handles encryption and sync, while phone and tablet autofill through an app with no home-screen icon; PBKDF2-HMAC-SHA256 310,000 iterations + AES-256-GCM, self-signed HTTPS with certificate pinning and per-device tokens, TOTP two-factor, 5-minute auto-lock; no Bitwarden, WireGuard, Vaultwarden, Caddy or Docker — 0 yuan.","Ke Vault は自作のパスワード保管庫。Mac で常駐するウィンドウなしの kevaultd が暗号化と同期を担い、スマホ・タブレットはアイコンなしの App で自動入力。PBKDF2-HMAC-SHA256 310,000 回＋AES-256-GCM、自己署名 HTTPS＋証明書ピン留め＋デバイスごとのトークン、TOTP 二段階認証、5 分自動ロック。Bitwarden・WireGuard・Vaultwarden・Caddy・Docker は不要で 0 円。"],"Ke Vault — 自己写的密码库：Mac 上常驻，手机上自动填":["Ke Vault — a vault I wrote: always on the Mac, autofilling on the phone","Ke Vault — 自作の保管庫：Mac に常駐し、スマホで自動入力"],"PBKDF2 310,000 次 · AES-256-GCM · 自签 HTTPS + 证书固定 · TOTP · 5 分钟自动锁定 · 0 元":["PBKDF2 310,000 iterations · AES-256-GCM · self-signed HTTPS + certificate pinning · TOTP · 5-minute auto-lock · 0 yuan","PBKDF2 310,000 回 · AES-256-GCM · 自己署名 HTTPS＋証明書ピン留め · TOTP · 5 分自動ロック · 0 円"],"一个不依赖 Bitwarden、WireGuard、Vaultwarden、Caddy 或 Docker 的密码库：Mac 上无窗口常驻的 kevaultd 负责加密与同步，管理页只开在 127.0.0.1；手机和平板是无桌面图标的自动填充；自签 HTTPS + 证书固定 + 每设备令牌，全程 0 元。":["A password vault with no Bitwarden, WireGuard, Vaultwarden, Caddy or Docker: a windowless kevaultd on the Mac does the encryption and sync, the console listens on 127.0.0.1 only, and phone and tablet autofill through an app with no home-screen icon; self-signed HTTPS, pinned certificates and per-device tokens — 0 yuan end to end.","Bitwarden・WireGuard・Vaultwarden・Caddy・Docker を使わないパスワード保管庫：Mac でウィンドウなしの kevaultd が暗号化と同期を担い、管理ページは 127.0.0.1 のみ。スマホ・タブレットはアイコンなしの自動入力。自己署名 HTTPS＋証明書ピン留め＋デバイスごとのトークン、すべて 0 円。"],"探索全部功能":["Explore all features","すべての機能を見る"],"查看技术规格 ›":["View tech specs ›","技術仕様を見る ›"],"← 返回 Ke Hub 首页":["← Back to Ke Hub home","← Ke Hub ホームへ戻る"],"向下滚动":["Scroll down","下へスクロール"],"个文件 / 行代码（Swift 2,156 + Java 1,596 + Web 管理页）":["files / lines of code (Swift 2,156 + Java 1,596 + web console)","ファイル / コード行数（Swift 2,156＋Java 1,596＋Web 管理ページ）"],"次 PBKDF2-HMAC-SHA256 迭代（16 字节 salt → 32 字节密钥）":["PBKDF2-HMAC-SHA256 iterations (16-byte salt → 32-byte key)","回の PBKDF2-HMAC-SHA256 反復（16 バイト salt → 32 バイト鍵）"],"12 字节 nonce + 密文 + 16 字节 tag":["12-byte nonce + ciphertext + 16-byte tag","12 バイト nonce＋暗号文＋16 バイト tag"],"分钟无操作自动锁定":["minutes of inactivity before auto-lock","分の無操作で自動ロック"],"份备份保留：每天 03:30 自动备份":["backups kept: automatic at 03:30 daily","件のバックアップを保持：毎日 03:30 に自動"],"元：不买服务器、域名、证书":["yuan: no server, domain or certificate to buy","円：サーバー・ドメイン・証明書を買わない"],"kevaultd 常驻服务":["kevaultd daemon","kevaultd 常駐サービス"],"无窗口，launchd 拉起。":["No window, started by launchd.","ウィンドウなし、launchd が起動。"],"macOS 上是一个没有窗口的常驻服务，数据与备份都在本机；命令行 kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup 一应俱全。":["On macOS it is a daemon with no window; data and backups stay on this Mac. The CLI covers kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup.","macOS ではウィンドウなしの常駐サービス。データとバックアップはこの Mac に。CLI は kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup が揃う。"],"本机管理页":["Local console","ローカル管理ページ"],"只开在 127.0.0.1:8787。":["Listens on 127.0.0.1:8787 only.","127.0.0.1:8787 のみで待ち受け。"],"HTTP 只绑本机，每个请求带 X-KeVault-Local 令牌防 CSRF；解锁要主密码 + 6 位动态验证码，页面自己写，没有任何前端框架。":["HTTP binds localhost only, and every request carries an X-KeVault-Local token against CSRF; unlocking needs the master password plus a 6-digit code. The page is hand-written, no front-end framework.","HTTP はローカルのみにバインドし、各リクエストに X-KeVault-Local トークンを付けて CSRF を防ぐ。解锁にはマスターパスワード＋6 桁コードが必要。ページは自前で、フロントエンドフレームワークなし。"],"手机 / 平板自动填充":["Phone / tablet autofill","スマホ・タブレットの自動入力"],"没有桌面图标的 App。":["An app with no home-screen icon.","ホーム画面にアイコンのない App。"],"Android 端是系统自动填充服务（无桌面图标），本地 SQLite 存密文、带 dirty 标记做推拉合并；⌥⌘P 调出 Ke Vault 的全局填充面板。":["On Android it is a system autofill service (no home-screen icon); a local SQLite holds ciphertext and dirty flags drive push/pull merge. ⌥⌘P brings up the Ke Vault global fill panel.","Android 側はシステムの自動入力サービス（アイコンなし）。ローカルの SQLite に暗号文を置き、dirty フラグでプッシュ／プルをマージ。⌥⌘P で Ke Vault のグローバル入力パネルを呼び出す。"],"配对与设备":["Pairing & devices","ペアリングとデバイス"],"每台设备一枚令牌。":["One token per device.","デバイスごとに 1 つのトークン。"],"手机配对时固定服务端证书的 SHA-256 指纹，之后用每设备 Bearer token（服务端只存哈希）；kevault devices 看设备，kevault pair 重新配对，kevault endpoint 看当前地址。":["Pairing pins the server certificate’s SHA-256 fingerprint, then each device uses its own Bearer token (only hashes are stored server-side); kevault devices lists them, kevault pair re-pairs, kevault endpoint shows the current address.","ペアリング時にサーバー証明書の SHA-256 指紋をピン留めし、以後はデバイスごとの Bearer トークン（サーバーはハッシュのみ保存）。kevault devices で一覧、kevault pair で再ペアリング、kevault endpoint で現在のアドレス。"],"01 · 一台 Mac，三块屏":["01 · One Mac, three screens","01 · 1 台の Mac、3 つの画面"],"kevaultd 在 Mac 上无窗口常驻：本机管理页、手机 App 各自来问它要密文；主密码只在本机内存里用来解密，不会发出去。":["kevaultd runs windowless on the Mac: the local console and the phone app both ask it for ciphertext; the master password decrypts in local memory and is never sent out.","kevaultd は Mac でウィンドウなしに常駐：ローカル管理ページとスマホ App の両方が暗号文を求めに来る。マスターパスワードはローカルのメモリ内で復号に使い、外に送らない。"],"主密码 → 密钥":["Master password → key","マスターパスワード → 鍵"],"PBKDF2 迭代 310,000 次。":["PBKDF2, 310,000 iterations.","PBKDF2 を 310,000 回反復。"],"PBKDF2-HMAC-SHA256 迭代 310,000 次，16 字节 salt 推出 32 字节密钥（32B key）；再用 HMAC 校验。":["PBKDF2-HMAC-SHA256 with 310,000 iterations; a 16-byte salt derives a 32-byte key, then HMAC verifies it.","PBKDF2-HMAC-SHA256 を 310,000 回。16 バイトの salt から 32 バイト鍵（32B key）を導き、HMAC で検証する。"],"AES-256-GCM":["AES-256-GCM","AES-256-GCM"],"每条密文自带 nonce 与 tag。":["Every ciphertext carries its own nonce and tag.","暗号文ごとに nonce と tag を持つ。"],"一条密文 = 12 字节 nonce + 密文 + 16 字节 tag；写盘与传输都是密文，明文只在解锁后的内存里出现。":["One ciphertext = 12-byte nonce + ciphertext + 16-byte tag; disk and network only ever see ciphertext, plaintext exists in memory only after unlock.","1 つの暗号文＝12 バイト nonce＋暗号文＋16 バイト tag。ディスクも通信も暗号文のみで、平文は解锁後のメモリにだけ現れる。"],"两步验证与自动锁定":["Two-factor and auto-lock","二段階認証と自動ロック"],"TOTP 6 位 + 5 分钟自动锁。":["TOTP 6 digits + 5-minute auto-lock.","TOTP 6 桁＋5 分自動ロック。"],"解锁要 6 位 TOTP 动态验证码；管理页 5 分钟无操作自动锁定，锁上之后要重新输入主密码和动态码。":["Unlocking needs a 6-digit TOTP code; the console auto-locks after 5 minutes of inactivity and then asks for master password and code again.","解锁には 6 桁の TOTP コードが必要。管理ページは 5 分無操作で自動ロックし、再びマスターパスワードとコードを求める。"],"限流与退避":["Rate limiting & backoff","レート制限とバックオフ"],"本地 5 次失败退避，远程 60 秒 8 次 429。":["Local: back off after 5 failures; remote: 8 tries per 60 s then 429.","ローカルは 5 回失敗でバックオフ、リモートは 60 秒 8 回で 429。"],"本地连续 5 次失败开始指数退避（30 秒起，最长 5 分钟）；远程同 IP 60 秒 8 次直接 429；管理接口带 X-KeVault-Local 令牌防 CSRF。":["After 5 local failures it backs off exponentially (from 30 s up to 5 minutes); remote, 8 tries from the same IP within 60 s gets a 429; the local admin API uses an X-KeVault-Local token against CSRF.","ローカルで 5 回失敗すると指数バックオフ（30 秒から最長 5 分）。リモートは同一 IP で 60 秒に 8 回で 429。ローカル管理 API は X-KeVault-Local トークンで CSRF を防ぐ。"],"02 · 安全":["02 · Security","02 · セキュリティ"],"从主密码到密文，每一步都自己写：PBKDF2 推密钥、AES-256-GCM 加密、HMAC 校验、TOTP 两步验证、限流与自动锁定。":["From master password to ciphertext, every step is ours: PBKDF2 derives the key, AES-256-GCM encrypts, HMAC verifies, TOTP adds a second factor, plus rate limits and auto-lock.","マスターパスワードから暗号文まで、すべて自前：PBKDF2 で鍵を導き、AES-256-GCM で暗号化、HMAC で検証、TOTP で二要素、さらにレート制限と自動ロック。"],"9443 自签 HTTPS":["9443 self-signed HTTPS","9443 の自己署名 HTTPS"],"证书固定，不靠 CA。":["Certificate pinning, no CA.","証明書ピン留め、CA に頼らない。"],"*:9443 上跑自签 HTTPS：手机端固定服务端证书的 SHA-256 指纹，再加每设备 Bearer token（服务端只存哈希）。不买证书、不装 Caddy。":["Self-signed HTTPS on *:9443: the phone pins the server certificate’s SHA-256 fingerprint and adds a per-device Bearer token (server stores hashes only). No certificate to buy, no Caddy to install.","*:9443 で自己署名 HTTPS を提供：スマホ側はサーバー証明書の SHA-256 指紋をピン留めし、デバイスごとの Bearer トークンを付ける（サーバーはハッシュのみ保存）。証明書購入も Caddy も不要。"],"Android 本地 SQLite":["Android local SQLite","Android のローカル SQLite"],"密文落盘，dirty 推拉合并。":["Ciphertext on disk, dirty-flag push/pull merge.","暗号文を保存し、dirty フラグでプッシュ／プルをマージ。"],"手机端密文存在本地 SQLite，带 dirty 标记做推拉合并；离线也能查，联网就同步。":["On the phone, ciphertext lives in a local SQLite with dirty flags driving push/pull merge; works offline, syncs when online.","スマホ側は暗号文をローカルの SQLite に置き、dirty フラグでプッシュ／プルをマージ。オフラインでも参照でき、つながれば同期。"],"公网地址检测":["Public address detection","グローバルアドレスの検出"],"IPv6 + DuckDNS / dynv6。":["IPv6 + DuckDNS / dynv6.","IPv6＋DuckDNS / dynv6。"],"IPv6 公网地址检测写进 endpoint.json，另接 DuckDNS、dynv6 两个免费动态域名——不买服务器，不买域名，0 元。":["IPv6 public-address detection writes endpoint.json, plus the free dynamic DNS options DuckDNS and dynv6 — no server, no domain, 0 yuan.","IPv6 グローバルアドレスの検出結果を endpoint.json に書き、DuckDNS・dynv6 の無料ダイナミック DNS にも対応——サーバーもドメインも買わず 0 円。"],"每日自动备份":["Daily automatic backup","毎日の自動バックアップ"],"每天 03:30，保留 7 份。":["03:30 every day, 7 copies kept.","毎日 03:30、7 件を保持。"],"launchd 的 com.kevault.backup 每天 03:30 自动备份，backups 里保留 7 份；也可以用 kevault backup 手动来一份。":["The launchd job com.kevault.backup runs daily at 03:30 and keeps 7 copies in backups/; kevault backup takes one by hand.","launchd の com.kevault.backup が毎日 03:30 に自動バックアップし、backups に 7 件を保持。kevault backup で手動実行もできる。"],"还在补的":["Still in progress","まだ作業中"],"三件事还在补，没吹完。":["Three things still being finished — no pretending.","3 件はまだ作業中、完了したふりはしない。"],"Safari 扩展、软件内 / 全局自动填充的完善、公网地址的自动更新（DDNS）—— 这三件还在补，写在这里让进度透明。":["The Safari extension, completion of in-app / global autofill, and automatic public-address updates (DDNS) are still being finished — listed here so progress stays visible.","Safari 拡張、アプリ内・グローバルの自動入力の完成、グローバルアドレスの自動更新（DDNS）——この 3 件はまだ作業中。進捗を透明にするためここに記載。"],"03 · 同步与远程":["03 · Sync and remote access","03 · 同期とリモート"],"同步只走一条 TLS 连接：证书是自己签的，但手机端钉死了指纹；每台设备一枚令牌，服务端只存哈希。":["Sync goes over one TLS connection: the certificate is self-signed but pinned by fingerprint on the phone; each device has its own token and the server stores only hashes.","同期は 1 本の TLS 接続だけ：証明書は自己署名だがスマホ側で指紋をピン留め。デバイスごとに 1 つのトークン、サーバーはハッシュのみ保存。"],"28 个文件，5,381 行":["28 files, 5,381 lines","28 ファイル、5,381 行"],"server 6 个 Swift 文件（2,156 行）、android 8 个 Java 文件（1,596 行）、web/index.html 管理页，外加 safari-extension 目录。":["server: 6 Swift files (2,156 lines); android: 8 Java files (1,596 lines); web/index.html console; plus a safari-extension folder.","server：6 Swift ファイル（2,156 行）、android：8 Java ファイル（1,596 行）、web/index.html 管理ページ、さらに safari-extension フォルダ。"],"无窗口服务，launchd 三个任务":["Windowless service, three launchd jobs","ウィンドウなしのサービス、launchd 3 ジョブ"],"com.kevault.daemon（服务）、com.kevault.backup（每天 03:30 备份）、com.kevault.fill（⌥⌘P 填充面板）。":["com.kevault.daemon (service), com.kevault.backup (daily 03:30), com.kevault.fill (⌥⌘P fill panel).","com.kevault.daemon（サービス）、com.kevault.backup（毎日 03:30 バックアップ）、com.kevault.fill（⌥⌘P 入力パネル）。"],"一条命令管全部":["Everything in one CLI","すべて 1 つの CLI で"],"kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup。":["kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup.","kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup。"],"不靠现成方案":["No off-the-shelf stack","既製の構成に頼らない"],"不用 Bitwarden、WireGuard、Vaultwarden、Caddy、Docker / Colima：证书自签、隧道自研、服务自己写，全程 0 元。":["No Bitwarden, WireGuard, Vaultwarden, Caddy or Docker / Colima: self-signed certificate, our own tunnel, our own service — 0 yuan all the way.","Bitwarden・WireGuard・Vaultwarden・Caddy・Docker / Colima を使わない。証明書は自己署名、トンネルは自作、サービスも自作で、すべて 0 円。"],"数据都在哪里":["Where the data lives","データの置き場所"],"~/Library/Application Support/KeVault/：密文库、backups（保留 7 份）、bin/kevaultd、endpoint.json；~/.local/bin/kevault 软链过去。":["~/Library/Application Support/KeVault/: the vault, backups (7 kept), bin/kevaultd, endpoint.json; ~/.local/bin/kevault is a symlink there.","~/Library/Application Support/KeVault/：保管庫、backups（7 件保持）、bin/kevaultd、endpoint.json。~/.local/bin/kevault はそこへのシンボリックリンク。"],"iOS / Mac 上还有":["Still to come","これから"],"Safari 扩展、软件内 / 全局自动填充的完善、公网地址的自动更新（DDNS）—— 这三件还没完，页面照实写。":["The Safari extension, finishing in-app / global autofill, and automatic public-address updates (DDNS) — these three are not done yet, and this page says so.","Safari 拡張、アプリ内・グローバルの自動入力の完成、グローバルアドレスの自動更新（DDNS）——この 3 件は未完了、このページでは正直にそう書く。"],"04 · 工程实现":["04 · Engineering","04 · 実装"],"Ke Vault 不是把几个现成工具拼起来：加密、服务、管理页、Android 端、同步与备份，都是这个仓库里自己写的。":["Ke Vault is not a few off-the-shelf tools wired together: encryption, service, console, Android client, sync and backup are all written in this repo.","Ke Vault は既製ツールの寄せ集めではない。暗号化、サービス、管理ページ、Android クライアント、同期、バックアップはすべてこのリポジトリの自前実装。"],"28 个文件 · 5,381 行 · Swift 2,156 + Java 1,596 + Web · PBKDF2 310,000 · AES-256-GCM · TOTP · 0 元":["28 files · 5,381 lines · Swift 2,156 + Java 1,596 + Web · PBKDF2 310,000 · AES-256-GCM · TOTP · 0 yuan","28 ファイル · 5,381 行 · Swift 2,156＋Java 1,596＋Web · PBKDF2 310,000 · AES-256-GCM · TOTP · 0 円"],"解锁（主密码 + 6 位动态码）后查看和管理密文；请求带 X-KeVault-Local 令牌":["Unlock with master password + 6-digit code to view and manage entries; requests carry the X-KeVault-Local token","マスターパスワード＋6 桁コードで解锁し、項目を閲覧・管理。リクエストに X-KeVault-Local トークン"],"同步端口":["Sync port","同期ポート"],"自签 HTTPS，手机端证书固定 + 每设备令牌":["Self-signed HTTPS, phone pins the cert + per-device token","自己署名 HTTPS、スマホ側で証明書ピン留め＋デバイスごとのトークン"],"全局填充面板":["Global fill panel","グローバル入力パネル"],"调出 Ke Vault 的填充面板":["Bring up the Ke Vault fill panel","Ke Vault の入力パネルを呼び出す"],"命令行":["CLI","コマンドライン"],"init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup":["init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup","init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup"],"自动锁定":["Auto-lock","自動ロック"],"无操作 5 分钟后锁上":["Locks after 5 minutes of inactivity","5 分無操作でロック"],"自动备份":["Auto backup","自動バックアップ"],"每日 03:30":["Daily 03:30","毎日 03:30"],"launchd 自动备份，保留 7 份":["launchd backup daily, 7 copies kept","launchd が毎日バックアップ、7 件保持"],"两步验证":["Two-factor","二段階認証"],"6 位 TOTP":["6-digit TOTP","6 桁 TOTP"],"解锁时的动态验证码":["The code required to unlock","解锁時に必要なコード"],"28 个":["28","28 個"],"文件、5,381 行（Swift 2,156 + Java 1,596 + Web）":["files, 5,381 lines (Swift 2,156 + Java 1,596 + Web)","ファイル、5,381 行（Swift 2,156＋Java 1,596＋Web）"],"310,000 次":["310,000","310,000 回"],"PBKDF2-HMAC-SHA256 迭代":["PBKDF2-HMAC-SHA256 iterations","PBKDF2-HMAC-SHA256 反復"],"12 字节 nonce + 16 字节 tag":["12-byte nonce + 16-byte tag","12 バイト nonce＋16 バイト tag"],"5 分钟":["5 min","5 分"],"无操作自动锁定":["auto-lock when idle","無操作で自動ロック"],"7 份":["7","7 件"],"每日 03:30 自动备份保留":["daily 03:30 backups kept","毎日 03:30 の自動バックアップ保持数"],"0 元":["0 yuan","0 円"],"不买服务器、域名、证书":["no server, domain or certificate","サーバー・ドメイン・証明書を買わない"],"8 次 / 60 秒":["8 / 60 s","8 回／60 秒"],"远程同 IP 请求上限，超过 429":["remote per-IP limit, then 429","リモート同一 IP の上限、超えると 429"],"5 次":["5","5 回"],"本地失败后指数退避（30 秒 → 5 分钟）":["local failures before exponential backoff (30 s → 5 min)","ローカル失敗で指数バックオフ（30 秒 → 5 分）"],"05 · 规格":["05 · Specs","05 · 仕様"],"本机管理页 127.0.0.1:8787，同步端口 *:9443；launchd 管服务、备份、填充面板三件事。":["Local console on 127.0.0.1:8787, sync on *:9443; launchd runs the service, the backup and the fill panel.","ローカル管理ページは 127.0.0.1:8787、同期は *:9443。launchd がサービス・バックアップ・入力パネルを担当。"],"入口 / 模块":["Entry / module","入口・モジュール"],"怎么用":["How","使い方"],"它做什么":["What it does","できること"],"回到顶部 ↑":["Back to top ↑","トップへ戻る ↑"],"一台 Mac，三块屏":["One Mac, three screens","1 台の Mac、3 つの画面"],"安全":["Security","セキュリティ"],"同步与远程":["Sync and remote access","同期とリモート"],"工程实现":["Engineering","実装"],"规格":["Specs","仕様"]},"rich":[["macOS 服务 · Android App · Web 管理页 · Swift / Java","<i></i>macOS service · Android app · web console · Swift / Java","<i></i>macOS サービス · Android App · Web 管理ページ · Swift / Java"],["自己写的密码库：Mac 上常驻，手机上自动填。","A password vault I wrote myself:<br><em>always on the Mac, autofilling on the phone.</em>","自作のパスワード保管庫：<br><em>Mac に常駐し、スマホで自動入力。</em>"],["本机管理页 · 只开在 127.0.0.1，主密码只在这台电脑的内存里用来解密，不会发给服务器","<b>Local console</b> · listens on 127.0.0.1 only; the master password decrypts in this Mac’s memory and is never sent anywhere","<b>ローカル管理ページ</b> · 127.0.0.1 のみで待ち受け、マスターパスワードはこの Mac のメモリ内で復号に使うだけで外には送らない"],["数据来自本机 ke-vault 仓库（2027-01）：28 个文件 / 5,381 行 · server 6 Swift 2,156 行 · android 8 Java 1,596 行 · web/index.html · safari-extension","Data from the local ke-vault repo (2027-01): <code>28 files / 5,381 lines</code> · <code>server 6 Swift files, 2,156 lines</code> · <code>android 8 Java files, 1,596 lines</code> · <code>web/index.html</code> · <code>safari-extension</code>","データは本機の ke-vault リポジトリより（2027-01）：<code>28 ファイル / 5,381 行</code> · <code>server 6 Swift 2,156 行</code> · <code>android 8 Java 1,596 行</code> · <code>web/index.html</code> · <code>safari-extension</code>"],["一台 Mac 常驻，手机平板都能填。","Always on the Mac —<br>autofill on phone and tablet.","Mac に常駐し、<br>スマホもタブレットも自動入力。"],["加密在自己手里，钥匙不进网络。","Encryption in your own hands,<br>keys never hit the network.","暗号化は自分の手に、<br>鍵はネットに出ない。"],["手机怎么拿到密文？自签 HTTPS + 证书固定。","How does the phone get ciphertext?<br>Self-signed HTTPS, pinned cert.","スマホはどう暗号文を取る？<br>自己署名 HTTPS＋証明書ピン留め。"],["没有第三方套件，每层都自己写。","No third-party stack —<br>every layer is ours.","サードパーティなし、<br>どの層も自前。"],["两个端口，三个任务，一张表看完。","Two ports, three jobs —<br>the whole thing in one table.","2 つのポート、3 つのジョブ、<br>1 つの表で。"],["本页界面截图来自本机运行的 Ke Vault 本机管理页，未做视觉合成或重绘。界面里的数字是截图当时的真实状态。","Screenshots on this page are from the Ke Vault local console running on this Mac, no synthesis or redrawing.<br>Numbers in the UI reflect the actual state at capture time.","このページのスクリーンショットは本機で動く Ke Vault ローカル管理ページのもので、合成や描き直しはしていない。<br>画面内の数値は撮影時点の実際の状態。"],["自己写的密码库，钥匙在自己手里。由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。","A password vault of my own, keys in my own hands.<br>Requested, judged and directed by Lianwei Ke; code and docs generated by AI.","自作のパスワード保管庫、鍵は自分の手に。<br>要望・判断・指示は柯聯威、コードと技術文書は AI が生成。"],["Swift · Java · Web · PBKDF2-HMAC-SHA256 · AES-256-GCM · TOTP · 自签 HTTPS · 0 元© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Vault","Swift · Java · Web · PBKDF2-HMAC-SHA256 · AES-256-GCM · TOTP · self-signed HTTPS · 0 yuan<br>© 2026 Lianwei Ke · screenshots from Ke Vault running on this Mac","Swift · Java · Web · PBKDF2-HMAC-SHA256 · AES-256-GCM · TOTP · 自己署名 HTTPS · 0 円<br>© 2026 柯聯威 · スクリーンショットは本機で動く Ke Vault より"]],"attrs":{"站点导航":["Site navigation","サイトナビゲーション"],"Ke Vault — 自研的轻量密码库":["Ke Vault — a lightweight password vault I wrote myself","Ke Vault — 自作の軽量パスワード保管庫"],"Ke Vault 是一个自研密码库：Mac 上无窗口常驻的 kevaultd 管加密与同步，手机和平板用无桌面图标的 App 自动填充；PBKDF2-HMAC-SHA256 310,000 次 + AES-256-GCM，自签 HTTPS + 证书固定 + 每设备令牌，TOTP 两步验证、5 分钟自动锁定；不依赖 Bitwarden、WireGuard、Vaultwarden、Caddy 或 Docker，0 元。":["Ke Vault is a password vault written from scratch: a windowless kevaultd daemon on the Mac handles encryption and sync, while phone and tablet autofill through an app with no home-screen icon; PBKDF2-HMAC-SHA256 310,000 iterations + AES-256-GCM, self-signed HTTPS with certificate pinning and per-device tokens, TOTP two-factor, 5-minute auto-lock; no Bitwarden, WireGuard, Vaultwarden, Caddy or Docker — 0 yuan.","Ke Vault は自作のパスワード保管庫。Mac で常駐するウィンドウなしの kevaultd が暗号化と同期を担い、スマホ・タブレットはアイコンなしの App で自動入力。PBKDF2-HMAC-SHA256 310,000 回＋AES-256-GCM、自己署名 HTTPS＋証明書ピン留め＋デバイスごとのトークン、TOTP 二段階認証、5 分自動ロック。Bitwarden・WireGuard・Vaultwarden・Caddy・Docker は不要で 0 円。"],"Ke Vault — 自己写的密码库：Mac 上常驻，手机上自动填":["Ke Vault — a vault I wrote: always on the Mac, autofilling on the phone","Ke Vault — 自作の保管庫：Mac に常駐し、スマホで自動入力"],"PBKDF2 310,000 次 · AES-256-GCM · 自签 HTTPS + 证书固定 · TOTP · 5 分钟自动锁定 · 0 元":["PBKDF2 310,000 iterations · AES-256-GCM · self-signed HTTPS + certificate pinning · TOTP · 5-minute auto-lock · 0 yuan","PBKDF2 310,000 回 · AES-256-GCM · 自己署名 HTTPS＋証明書ピン留め · TOTP · 5 分自動ロック · 0 円"],"本机管理页 · 解锁界面：主密码与 6 位动态验证码":["Local console · unlock screen: master password and 6-digit code","ローカル管理ページ · 解锁画面：マスターパスワードと 6 桁のコード"],"放大查看 Ke Vault 本机管理页解锁界面截图":["Enlarge the Ke Vault local console unlock screenshot","Ke Vault ローカル管理ページの解锁画面のスクリーンショットを拡大表示"],"Ke Vault 本机管理页：标题 Ke Vault，副标题「本机管理页 · 只开在 127.0.0.1 · 密文存在本机」；卡片标题「解锁密文库」，下面是主密码输入框、动态验证码（6 位）输入框、深绿色的解锁按钮，右侧写着「已找到密文库 · 已开启两步验证」":["Ke Vault local console: title Ke Vault with the subtitle “local console · 127.0.0.1 only · ciphertext stays on this Mac”; the card is titled “Unlock the vault” with a master password field, a 6-digit code field, a dark-green unlock button and “vault found · two-factor enabled” on the right","Ke Vault ローカル管理ページ：タイトル Ke Vault、副題「ローカル管理ページ · 127.0.0.1 のみ · 暗号文はこの Mac に」。カードの見出しは「保管庫を解锁」、マスターパスワード欄、6 桁コード欄、濃緑の解锁ボタン、右に「保管庫を検出 · 二段階認証を有効」"],"Ke Vault 应用图标":["Ke Vault app icon","Ke Vault アプリアイコン"],"Ke Vault 图标":["Ke Vault icon","Ke Vault アイコン"],"查看大图":["View larger image","拡大表示"],"关闭大图":["Close larger image","拡大表示を閉じる"],"返回 Ke Hub 首页":["Back to Ke Hub home","Ke Hub ホームへ戻る"],"Ke Hub 图标":["Ke Hub icon","Ke Hub アイコン"],"打开导航菜单":["Open navigation menu","ナビゲーションメニューを開く"],"本页目录":["On this page","このページの目次"]}};
+(function(){
+  var css = '.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(0,0,0,.055);flex-shrink:0;line-height:1}' +
+  '.lang-switch button{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;color:rgba(0,0,0,.55);font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}' +
+  '.lang-switch button:hover{color:#1d1d1f}' +
+  '.lang-switch button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.14)}' +
+  '.lang-switch .lang-flag{display:inline-flex;width:15px;height:10px;border-radius:2px;overflow:hidden;flex-shrink:0;line-height:0;box-shadow:0 0 0 .5px rgba(0,0,0,.18)}' +
+  '.lang-switch .lang-flag svg{width:100%;height:100%;display:block}' +
+  '.nav-menu>.lang-switch{margin-left:2px}' +
+  'html[data-ke-lang="en"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="ja"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="en"] .nav-inner,html[data-ke-lang="ja"] .nav-inner{max-width:1300px}' +
+  '@media(max-width:1300px){html[data-ke-lang="en"] .nav-links a[href^="#"],html[data-ke-lang="ja"] .nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:1080px){.nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:820px){.nav.open .lang-switch{align-self:flex-start;margin-top:2px}}' +
+  '@media(max-width:520px){.lang-switch{padding:2px;gap:0}.lang-switch button{padding:4px 5px;font-size:10.5px;gap:3px}.lang-switch .lang-flag{width:13.5px;height:9px}}';
+  var st=document.createElement('style'); st.id='ke-lang-style'; st.textContent=css; document.head.appendChild(st);
+})();
+(function(){
+  var L = window.__KE_LANG || 'zh';
+  var IDX = L === 'en' ? 0 : 1;
+  var D = window.KE_I18N || {leaf:{}, rich:[], attrs:{}};
+  var DYN = null;
+  if (window.KE_DYN && L !== 'zh') {
+    DYN = Object.create(null);
+    for (var dk in window.KE_DYN) {
+      if (Object.prototype.hasOwnProperty.call(window.KE_DYN, dk) && window.KE_DYN[dk]) DYN[dk] = window.KE_DYN[dk][IDX];
+    }
+  }
+  var leafMap = null, attrMap = null, richMap = null;
+
+  function has(o, k){ return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function nrm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  (function build(){
+    if (L === 'zh') return;
+    leafMap = Object.create(null);
+    for (var k in D.leaf) if (has(D.leaf, k)) leafMap[k] = D.leaf[k][IDX];
+    attrMap = Object.create(null);
+    for (var k2 in D.attrs) if (has(D.attrs, k2)) attrMap[k2] = D.attrs[k2][IDX];
+    richMap = Object.create(null);
+    (D.rich || []).forEach(function(r){ richMap[r[0]] = r[IDX + 1]; });
+  })();
+
+  window.KE_S = function(s){ return (DYN && has(DYN, s)) ? DYN[s] : s; };
+
+  window.KE_time = function(d){
+    var pad = function(n){ return String(n).padStart(2, '0'); };
+    var hh = pad(d.getHours()), mm = pad(d.getMinutes());
+    if (L === 'en') {
+      var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+      var me = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+      return we + ' ' + me + ' ' + d.getDate() + ' ' + hh + ':' + mm;
+    }
+    if (L === 'ja') {
+      var wj = ['日','月','火','水','木','金','土'][d.getDay()];
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + wj + '）' + hh + ':' + mm;
+    }
+    return null;
+  };
+
+  function appName(name){
+    if (DYN && has(DYN, name)) return DYN[name];
+    if (leafMap && has(leafMap, name)) return leafMap[name];
+    return name;
+  }
+
+  function patTranslate(s){
+    var m;
+    if (L === 'en') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' items');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 of ' + m[1] + ' selected';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'Permanently delete all ' + m[1] + ' items in the Trash?';
+      if (s.indexOf('已复制：') === 0) return 'Copied: ' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return 'Hide ' + appName(s.slice(3));
+      if (s.indexOf('退出 ') === 0) return 'Quit ' + appName(s.slice(3));
+      m = s.match(/^已打开「(.*)」$/); if (m) return 'Opened “' + m[1] + '”';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: app not found "' + m[1] + '". Available: ' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var ze = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  type help for available commands'); return ze !== s ? ze : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return we['日一二三四五六'.indexOf(m[3])] + ' ' + mo[parseInt(m[1], 10) - 1] + ' ' + parseInt(m[2], 10) + ', ' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · Deleted');
+      if (s.indexOf('旧笔记 · ') === 0) return 'Old note · ' + s.slice(6);
+      return null;
+    }
+    if (L === 'ja') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' 項目');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 / ' + m[1] + ' 項目を選択中';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'ゴミ箱内の ' + m[1] + ' 項目を完全に削除しますか？';
+      if (s.indexOf('已复制：') === 0) return 'コピーしました：' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return appName(s.slice(3)) + 'を隠す';
+      if (s.indexOf('退出 ') === 0) return appName(s.slice(3)) + 'を終了';
+      m = s.match(/^已打开「(.*)」$/); if (m) return '「' + m[1] + '」を開きました';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: アプリ「' + m[1] + '」が見つかりません。利用可能：' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var zj = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  help で利用可能なコマンドを表示'); return zj !== s ? zj : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var wj = ['日','月','火','水','木','金','土'];
+        return parseInt(m[1], 10) + '月' + parseInt(m[2], 10) + '日（' + wj['日一二三四五六'.indexOf(m[3])] + '）' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · 削除済み');
+      if (s.indexOf('旧笔记 · ') === 0) return '旧ノート · ' + s.slice(6);
+      return null;
+    }
+    return null;
+  }
+
+  function coreTranslate(raw){
+    if (!raw) return null;
+    if (DYN && has(DYN, raw)) return DYN[raw];
+    var key = raw.replace(/\s+/g, ' ').trim();
+    if (leafMap && has(leafMap, key)) return leafMap[key];
+    if (DYN && has(DYN, key)) return DYN[key];
+    if (DYN) { var p = patTranslate(key); if (p != null) return p; }
+    return null;
+  }
+
+  function translateText(node){
+    if (L === 'zh') return;
+    var v = node.nodeValue;
+    if (!v || !/\S/.test(v)) return;
+    if (DYN && has(DYN, v)) { var full = DYN[v]; if (full != null && full !== v) node.nodeValue = full; return; }
+    var m = v.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m) return;
+    var core = m[2];
+    if (!core) return;
+    var hit = coreTranslate(core);
+    if (hit != null) {
+      var nv = m[1] + String(hit) + m[3];
+      if (nv !== v) node.nodeValue = nv;
+    }
+  }
+
+  var ATTRS = ['alt', 'aria-label', 'title', 'placeholder', 'data-caption'];
+  function translateAttr(el, name){
+    if (L === 'zh' || !el || !el.getAttribute) return;
+    var v = el.getAttribute(name);
+    if (!v || !/\S/.test(v)) return;
+    var key = nrm(v);
+    var t = null;
+    if (attrMap && has(attrMap, key)) t = attrMap[key];
+    if (t == null && DYN) {
+      if (has(DYN, v)) t = DYN[v];
+      else if (has(DYN, key)) t = DYN[key];
+      else t = patTranslate(key);
+    }
+    if (t != null && t !== v) el.setAttribute(name, t);
+  }
+
+  var INLINE = {B:1, STRONG:1, EM:1, I:1, CODE:1, BR:1, SMALL:1, SUP:1, SUB:1, U:1};
+  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1, SVG:1, CANVAS:1, TEXTAREA:1};
+  function skipEl(el){
+    var tag = String(el.tagName || '').toUpperCase();
+    if (SKIP[tag]) return true;
+    if (el.id === 'ke-lang-switch' || el.hasAttribute('data-noi18n')) return true;
+    if (el.closest && el.closest('#ke-lang-switch,[data-noi18n]')) return true;
+    return false;
+  }
+
+  function applyElement(el){
+    if (!el || el.nodeType !== 1 || skipEl(el)) return;
+    if (attrMap || DYN) {
+      for (var i = 0; i < ATTRS.length; i++) translateAttr(el, ATTRS[i]);
+    }
+    var kids = el.children;
+    if (richMap && kids.length) {
+      var allInline = true;
+      for (var j = 0; j < kids.length; j++) { if (!INLINE[kids[j].tagName]) { allInline = false; break; } }
+      if (allInline) {
+        var rk = nrm(el.textContent);
+        if (has(richMap, rk)) { el.innerHTML = richMap[rk]; return; }
+      }
+    }
+    if (leafMap && kids.length) {
+      var onlyBr = true;
+      for (var b = 0; b < kids.length; b++) { if (kids[b].tagName !== 'BR') { onlyBr = false; break; } }
+      if (onlyBr) {
+        var lk = nrm(el.textContent);
+        if (has(leafMap, lk)) { el.textContent = leafMap[lk]; return; }
+      }
+    }
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1) applyElement(n);
+      else if (n.nodeType === 3) translateText(n);
+    }
+  }
+
+  function translateMeta(){
+    var tt = document.title || '';
+    var tk = nrm(tt);
+    if (attrMap && has(attrMap, tk)) document.title = attrMap[tk];
+    var metas = document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]');
+    for (var i = 0; i < metas.length; i++) translateAttr(metas[i], 'content');
+  }
+
+  var KE_FLAGS = {
+    cn: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffde00"><polygon points="5,2 5.67,4.07 7.85,4.07 6.09,5.35 6.76,7.43 5,6.15 3.24,7.43 3.91,5.35 2.15,4.07 4.33,4.07"/><polygon points="9.14,2.51 9.62,1.97 9.25,1.34 9.91,1.63 10.39,1.08 10.33,1.8 11,2.09 10.29,2.25 10.22,2.97 9.85,2.35"/><polygon points="11.01,4.14 11.66,3.82 11.56,3.1 12.07,3.62 12.72,3.3 12.38,3.95 12.88,4.47 12.17,4.34 11.83,4.99 11.73,4.27"/><polygon points="11.04,6.73 11.76,6.7 11.96,6 12.21,6.68 12.94,6.66 12.37,7.1 12.62,7.79 12.01,7.38 11.44,7.83 11.64,7.13"/><polygon points="9.22,8.38 9.9,8.63 10.35,8.06 10.32,8.79 11,9.05 10.3,9.24 10.26,9.96 9.87,9.36 9.16,9.55 9.62,8.98"/></g></svg>',
+    gb: '<svg viewBox="0 0 60 30"><clipPath id="ke-gb-s"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="ke-gb-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#ke-gb-s)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#ke-gb-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
+    jp: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>'
+  };
+
+  function setupSwitcher(){
+    if (document.getElementById('ke-lang-switch')) return;
+    var el = document.createElement('div');
+    el.id = 'ke-lang-switch'; el.className = 'lang-switch';
+    el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language');
+    var opts = [['zh', '中', '简体中文', 'cn'], ['en', 'EN', 'English', 'gb'], ['ja', '日', '日本語', 'jp']];
+    opts.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-lang', o[0]); b.title = o[2];
+      var fl = document.createElement('span');
+      fl.className = 'lang-flag'; fl.setAttribute('aria-hidden', 'true'); fl.innerHTML = KE_FLAGS[o[3]] || '';
+      b.appendChild(fl); b.appendChild(document.createTextNode(o[1]));
+      if (o[0] === L) b.className = 'on';
+      b.addEventListener('click', function(){ setLang(o[0]); });
+      el.appendChild(b);
+    });
+    var mr = document.querySelector('.menu-right');
+    if (mr) { mr.insertBefore(el, mr.firstChild); el.classList.add('lang-switch-bar'); return; }
+    var nl = document.getElementById('navLinks');
+    if (nl && nl.parentNode) { nl.parentNode.insertBefore(el, nl.nextSibling); return; }
+    if (document.body) document.body.insertBefore(el, document.body.firstChild);
+  }
+
+  function setLang(lang){
+    if (lang === L) return;
+    try { localStorage.setItem('ke-lang', lang); } catch(e){}
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', lang);
+      location.href = u.toString();
+    } catch(e) {
+      location.href = '?lang=' + encodeURIComponent(lang);
+    }
+  }
+
+  var obs = null;
+  function applyNode(n){
+    if (!n) return;
+    if (n.nodeType === 1) applyElement(n);
+    else if (n.nodeType === 3) translateText(n);
+  }
+  function startObserver(){
+    if (L === 'zh' || obs || !window.MutationObserver || !document.documentElement) return;
+    obs = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var a = 0; a < m.addedNodes.length; a++) applyNode(m.addedNodes[a]);
+        } else if (m.type === 'characterData') {
+          translateText(m.target);
+        } else if (m.type === 'attributes') {
+          translateAttr(m.target, m.attributeName);
+        }
+      }
+    });
+    obs.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['alt','title','aria-label','placeholder','data-caption']});
+  }
+
+  function ready(){
+    if (L !== 'zh') {
+      translateMeta();
+      if (document.body) applyElement(document.body);
+    }
+    setupSwitcher();
+    if (window.KE_DYNAMIC) startObserver();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+  else ready();
+})();
+</script>
+<!-- ke-i18n:end -->
+</head>
+<body>
+
+<!-- ============================================================
+     导航
+     ============================================================ -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html" aria-label="返回 Ke Hub 首页">
+      <img src="assets/icon.webp" width="21" height="21" alt="Ke Hub 图标">
+      <span>Ke Hub</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="打开导航菜单" aria-expanded="false"><span></span></button>
+    <div class="nav-menu" id="navMenu">
+      <nav class="crumbs" id="siteCrumbs" aria-label="站点导航"><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>首页</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop crumb-pop-wide" role="menu"><div class="crumb-col"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div><div class="crumb-col"><div class="crumb-gt">Skill</div><a class="crumb-item" role="menuitem" href="skills.html#ke-video-edit"><b>视频剪辑</b><small>本地口播视频剪辑流水线</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-lens"><b>视频洞察</b><small>视频总结与六维质量评分</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-publish"><b>投稿物料</b><small>B站 + 小红书投稿物料</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-media-crawler-ops"><b>爬虫运维</b><small>配置驱动的 Scrapy 采集</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-macos-desktop-control"><b>桌面操控</b><small>后台操控 macOS 原生 App</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-android-control"><b>安卓操控</b><small>KeAccess + ADB 操控手机平板</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-mijia-automation"><b>米家极客版</b><small>中枢网关规则与变量管理</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-job-hunt"><b>求职流水线</b><small>扫岗 → 评估 → 简历 → 面试</small></a></div></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>软件</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn is-cur" type="button" aria-haspopup="true" aria-expanded="false"><span>Ke Vault</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div></nav>
+      <nav class="nav-links" id="navLinks" aria-label="本页目录">
+        <a href="#design">一台 Mac，三块屏</a><a href="#security">安全</a><a href="#sync">同步与远程</a><a href="#impl">工程实现</a><a href="#specs">规格</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================================================
+     Hero
+     ============================================================ -->
+<section class="hero">
+  <img class="hero-icon reveal" src="assets/kv-icon.webp" width="96" height="96" alt="Ke Vault 应用图标">
+  <div class="hero-eyebrow reveal"><i></i>macOS 服务 · Android App · Web 管理页 · Swift / Java</div>
+  <h1 class="reveal" data-d="1">Ke Vault</h1>
+  <p class="tagline reveal" data-d="2">自己写的密码库：<br><em>Mac 上常驻，手机上自动填。</em></p>
+  <p class="sub reveal" data-d="3">一个不依赖 Bitwarden、WireGuard、Vaultwarden、Caddy 或 Docker 的密码库：Mac 上无窗口常驻的 kevaultd 负责加密与同步，管理页只开在 127.0.0.1；手机和平板是无桌面图标的自动填充；自签 HTTPS + 证书固定 + 每设备令牌，全程 0 元。</p>
+  <div class="hero-cta reveal" data-d="3">
+    <a class="btn" href="#design">探索全部功能</a>
+    <a class="link-more" href="#specs">查看技术规格 ›</a>
+  </div>
+  <a class="hero-back reveal" data-d="3" href="index.html">← 返回 Ke Hub 首页</a>
+
+  <div class="hero-shot reveal">
+    <div class="glow" aria-hidden="true"></div>
+    <button class="shot" type="button" data-caption="本机管理页 · 解锁界面：主密码与 6 位动态验证码" aria-label="放大查看 Ke Vault 本机管理页解锁界面截图">
+      <img src="assets/kv-unlock.webp" width="2000" height="781" alt="Ke Vault 本机管理页：标题 Ke Vault，副标题「本机管理页 · 只开在 127.0.0.1 · 密文存在本机」；卡片标题「解锁密文库」，下面是主密码输入框、动态验证码（6 位）输入框、深绿色的解锁按钮，右侧写着「已找到密文库 · 已开启两步验证」" fetchpriority="high" decoding="async">
+    </button>
+  </div>
+  <p class="hero-caption"><b>本机管理页</b> · 只开在 127.0.0.1，主密码只在这台电脑的内存里用来解密，不会发给服务器</p>
+  <div class="scroll-cue" aria-hidden="true">
+    <span>向下滚动</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+<!-- ============================================================
+     数字条
+     ============================================================ -->
+<div class="stats">
+  <div class="stats-grid">
+    <div class="stat reveal"><b><span data-count="28">28</span> / <span data-count="5381">5,381</span></b><span>个文件 / 行代码（Swift 2,156 + Java 1,596 + Web 管理页）</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="310000">310,000</span></b><span>次 PBKDF2-HMAC-SHA256 迭代（16 字节 salt → 32 字节密钥）</span></div>
+    <div class="stat reveal" data-d="2"><b>AES-256-GCM</b><span>12 字节 nonce + 密文 + 16 字节 tag</span></div>
+    <div class="stat reveal"><b><span data-count="5">5</span></b><span>分钟无操作自动锁定</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="7">7</span></b><span>份备份保留：每天 03:30 自动备份</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="0">0</span></b><span>元：不买服务器、域名、证书</span></div>
+  </div>
+  <p class="stats-note">数据来自本机 ke-vault 仓库（2027-01）：<code>28 个文件 / 5,381 行</code> · <code>server 6 Swift 2,156 行</code> · <code>android 8 Java 1,596 行</code> · <code>web/index.html</code> · <code>safari-extension</code></p>
+</div>
+<!-- ============================================================
+     01 · 一台 Mac，三块屏（深色）
+     ============================================================ -->
+<section class="sec dark" id="design">
+  <div class="sec-head">
+    <span class="eyebrow">01 · 一台 Mac，三块屏</span>
+    <h2>一台 Mac 常驻，<br>手机平板都能填。</h2>
+    <p class="lede">kevaultd 在 Mac 上无窗口常驻：本机管理页、手机 App 各自来问它要密文；主密码只在本机内存里用来解密，不会发出去。</p>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">kevaultd 常驻服务</span>
+      <h3>无窗口，launchd 拉起。</h3>
+      <p>macOS 上是一个没有窗口的常驻服务，数据与备份都在本机；命令行 kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup 一应俱全。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">本机管理页</span>
+      <h3>只开在 127.0.0.1:8787。</h3>
+      <p>HTTP 只绑本机，每个请求带 X-KeVault-Local 令牌防 CSRF；解锁要主密码 + 6 位动态验证码，页面自己写，没有任何前端框架。</p>
+    </article>
+    <article class="card reveal" data-d="2">
+      <span class="mini-tag">手机 / 平板自动填充</span>
+      <h3>没有桌面图标的 App。</h3>
+      <p>Android 端是系统自动填充服务（无桌面图标），本地 SQLite 存密文、带 dirty 标记做推拉合并；⌥⌘P 调出 Ke Vault 的全局填充面板。</p>
+    </article>
+    <article class="card reveal" data-d="3">
+      <span class="mini-tag">配对与设备</span>
+      <h3>每台设备一枚令牌。</h3>
+      <p>手机配对时固定服务端证书的 SHA-256 指纹，之后用每设备 Bearer token（服务端只存哈希）；kevault devices 看设备，kevault pair 重新配对，kevault endpoint 看当前地址。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     02 · 安全
+     ============================================================ -->
+<section class="sec" id="security">
+  <div class="sec-head">
+    <span class="eyebrow">02 · 安全</span>
+    <h2>加密在自己手里，<br>钥匙不进网络。</h2>
+    <p class="lede">从主密码到密文，每一步都自己写：PBKDF2 推密钥、AES-256-GCM 加密、HMAC 校验、TOTP 两步验证、限流与自动锁定。</p>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">主密码 → 密钥</span>
+      <h3>PBKDF2 迭代 310,000 次。</h3>
+      <p>PBKDF2-HMAC-SHA256 迭代 310,000 次，16 字节 salt 推出 32 字节密钥（32B key）；再用 HMAC 校验。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">AES-256-GCM</span>
+      <h3>每条密文自带 nonce 与 tag。</h3>
+      <p>一条密文 = 12 字节 nonce + 密文 + 16 字节 tag；写盘与传输都是密文，明文只在解锁后的内存里出现。</p>
+    </article>
+    <article class="card reveal" data-d="2">
+      <span class="mini-tag">两步验证与自动锁定</span>
+      <h3>TOTP 6 位 + 5 分钟自动锁。</h3>
+      <p>解锁要 6 位 TOTP 动态验证码；管理页 5 分钟无操作自动锁定，锁上之后要重新输入主密码和动态码。</p>
+    </article>
+    <article class="card reveal" data-d="3">
+      <span class="mini-tag">限流与退避</span>
+      <h3>本地 5 次失败退避，远程 60 秒 8 次 429。</h3>
+      <p>本地连续 5 次失败开始指数退避（30 秒起，最长 5 分钟）；远程同 IP 60 秒 8 次直接 429；管理接口带 X-KeVault-Local 令牌防 CSRF。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     03 · 同步与远程
+     ============================================================ -->
+<section class="sec sec-alt" id="sync">
+  <div class="sec-head">
+    <span class="eyebrow">03 · 同步与远程</span>
+    <h2>手机怎么拿到密文？<br>自签 HTTPS + 证书固定。</h2>
+    <p class="lede">同步只走一条 TLS 连接：证书是自己签的，但手机端钉死了指纹；每台设备一枚令牌，服务端只存哈希。</p>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">9443 自签 HTTPS</span>
+      <h3>证书固定，不靠 CA。</h3>
+      <p>*:9443 上跑自签 HTTPS：手机端固定服务端证书的 SHA-256 指纹，再加每设备 Bearer token（服务端只存哈希）。不买证书、不装 Caddy。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">Android 本地 SQLite</span>
+      <h3>密文落盘，dirty 推拉合并。</h3>
+      <p>手机端密文存在本地 SQLite，带 dirty 标记做推拉合并；离线也能查，联网就同步。</p>
+    </article>
+    <article class="card reveal" data-d="2">
+      <span class="mini-tag">公网地址检测</span>
+      <h3>IPv6 + DuckDNS / dynv6。</h3>
+      <p>IPv6 公网地址检测写进 endpoint.json，另接 DuckDNS、dynv6 两个免费动态域名——不买服务器，不买域名，0 元。</p>
+    </article>
+    <article class="card reveal" data-d="3">
+      <span class="mini-tag">每日自动备份</span>
+      <h3>每天 03:30，保留 7 份。</h3>
+      <p>launchd 的 com.kevault.backup 每天 03:30 自动备份，backups 里保留 7 份；也可以用 kevault backup 手动来一份。</p>
+    </article>
+    <article class="card reveal">
+      <span class="mini-tag">还在补的</span>
+      <h3>三件事还在补，没吹完。</h3>
+      <p>Safari 扩展、软件内 / 全局自动填充的完善、公网地址的自动更新（DDNS）—— 这三件还在补，写在这里让进度透明。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     04 · 工程实现
+     ============================================================ -->
+<section class="sec" id="impl">
+  <div class="sec-head">
+    <span class="eyebrow">04 · 工程实现</span>
+    <h2>没有第三方套件，<br>每层都自己写。</h2>
+    <p class="lede">Ke Vault 不是把几个现成工具拼起来：加密、服务、管理页、Android 端、同步与备份，都是这个仓库里自己写的。</p>
+  </div>
+
+  <div class="eng-grid">
+    <article class="eng reveal">
+      <span class="num">01</span>
+      <h3>28 个文件，5,381 行</h3>
+      <p>server 6 个 Swift 文件（2,156 行）、android 8 个 Java 文件（1,596 行）、web/index.html 管理页，外加 safari-extension 目录。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">02</span>
+      <h3>无窗口服务，launchd 三个任务</h3>
+      <p>com.kevault.daemon（服务）、com.kevault.backup（每天 03:30 备份）、com.kevault.fill（⌥⌘P 填充面板）。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">03</span>
+      <h3>一条命令管全部</h3>
+      <p>kevault init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup。</p>
+    </article>
+    <article class="eng reveal">
+      <span class="num">04</span>
+      <h3>不靠现成方案</h3>
+      <p>不用 Bitwarden、WireGuard、Vaultwarden、Caddy、Docker / Colima：证书自签、隧道自研、服务自己写，全程 0 元。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">05</span>
+      <h3>数据都在哪里</h3>
+      <p>~/Library/Application Support/KeVault/：密文库、backups（保留 7 份）、bin/kevaultd、endpoint.json；~/.local/bin/kevault 软链过去。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">06</span>
+      <h3>iOS / Mac 上还有</h3>
+      <p>Safari 扩展、软件内 / 全局自动填充的完善、公网地址的自动更新（DDNS）—— 这三件还没完，页面照实写。</p>
+    </article>
+  </div>
+  <p class="eng-foot">28 个文件 · 5,381 行 · Swift 2,156 + Java 1,596 + Web · PBKDF2 310,000 · AES-256-GCM · TOTP · 0 元</p>
+</section>
+<!-- ============================================================
+     05 · 规格
+     ============================================================ -->
+<section class="sec" id="specs">
+  <div class="sec-head">
+    <span class="eyebrow">05 · 规格</span>
+    <h2>两个端口，三个任务，<br>一张表看完。</h2>
+    <p class="lede">本机管理页 127.0.0.1:8787，同步端口 *:9443；launchd 管服务、备份、填充面板三件事。</p>
+  </div>
+
+  <div class="spec-wrap reveal">
+    <table class="spec-table">
+      <thead>
+        <tr><th>入口 / 模块</th><th>怎么用</th><th>它做什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>本机管理页</td><td>127.0.0.1:8787</td>
+          <td>解锁（主密码 + 6 位动态码）后查看和管理密文；请求带 X-KeVault-Local 令牌</td>
+        </tr>
+        <tr>
+          <td>同步端口</td><td>*:9443</td>
+          <td>自签 HTTPS，手机端证书固定 + 每设备令牌</td>
+        </tr>
+        <tr>
+          <td>全局填充面板</td><td>⌥⌘P</td>
+          <td>调出 Ke Vault 的填充面板</td>
+        </tr>
+        <tr>
+          <td>命令行</td><td>kevault …</td>
+          <td>init / serve / info / list / show / copy / add / edit / rm / pair / devices / endpoint / wipe / backup</td>
+        </tr>
+        <tr>
+          <td>自动锁定</td><td>5 分钟</td>
+          <td>无操作 5 分钟后锁上</td>
+        </tr>
+        <tr>
+          <td>自动备份</td><td>每日 03:30</td>
+          <td>launchd 自动备份，保留 7 份</td>
+        </tr>
+        <tr>
+          <td>两步验证</td><td>6 位 TOTP</td>
+          <td>解锁时的动态验证码</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="spec-chips">
+    <div class="spec-chip reveal"><b>28 个</b><span>文件、5,381 行（Swift 2,156 + Java 1,596 + Web）</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>310,000 次</b><span>PBKDF2-HMAC-SHA256 迭代</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>AES-256-GCM</b><span>12 字节 nonce + 16 字节 tag</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>5 分钟</b><span>无操作自动锁定</span></div>
+    <div class="spec-chip reveal"><b>7 份</b><span>每日 03:30 自动备份保留</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>0 元</b><span>不买服务器、域名、证书</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>8 次 / 60 秒</b><span>远程同 IP 请求上限，超过 429</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>5 次</b><span>本地失败后指数退避（30 秒 → 5 分钟）</span></div>
+  </div>
+  <p class="spec-note">本页界面截图来自本机运行的 Ke Vault 本机管理页，未做视觉合成或重绘。<br>界面里的数字是截图当时的真实状态。</p>
+</section>
+
+</main>
+
+<!-- ============================================================
+     页脚
+     ============================================================ -->
+<footer class="footer">
+  <img src="assets/kv-icon.webp" width="74" height="74" alt="Ke Vault 图标" loading="lazy">
+  <h2>Ke Vault</h2>
+  <p class="foot-tag">自己写的密码库，钥匙在自己手里。<br>由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。</p>
+  <div class="foot-links">
+    <a href="#top">回到顶部 ↑</a>
+    <a href="#design">一台 Mac，三块屏</a>
+    <a href="#security">安全</a>
+    <a href="#sync">同步与远程</a>
+    <a href="#impl">工程实现</a>
+    <a href="#specs">规格</a>
+    <a href="index.html">Ke Hub</a>
+    <a href="https://github.com/kelianwei" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+  <div class="foot-rule"></div>
+  <p class="foot-fine">Swift · Java · Web · PBKDF2-HMAC-SHA256 · AES-256-GCM · TOTP · 自签 HTTPS · 0 元<br>© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Vault</p>
+</footer>
+
+<!-- ============================================================
+     Lightbox
+     ============================================================ -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="查看大图">
+  <button class="lb-close" id="lbClose" type="button" aria-label="关闭大图">×</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(function () {
+  var doc = document.documentElement;
+  doc.classList.add('js');
+
+  /* ---------- 滚动揭示 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  var counters = document.querySelectorAll('[data-count]');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target) || target === 0 || reduceMotion) return;
+    var start = null, dur = 1300;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(target * eased);
+      el.textContent = val.toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString('en-US');
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          animateCount(e.target);
+          cio.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* ---------- 导航：高亮当前区块 / 移动端展开 ---------- */
+  var nav = document.getElementById('nav');
+  var navToggle = document.getElementById('navToggle');
+  var navMenu = document.getElementById('navMenu');
+  var navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  navMenu.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  var pageLinks = Array.prototype.slice.call(navLinks.querySelectorAll('a[href^="#"]'));
+  var sections = pageLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function updateActive() {
+    var y = window.scrollY + 120, cur = null;
+    sections.forEach(function (s) { if (s.offsetTop <= y) cur = s; });
+    pageLinks.forEach(function (a) {
+      a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur.id);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () { updateActive(); ticking = false; });
+    }
+  }, { passive: true });
+  updateActive();
+
+  /* ---------- Lightbox ---------- */
+  var lb = document.getElementById('lb');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lbClose = document.getElementById('lbClose');
+  var lastFocus = null;
+  function openLb(btn) {
+    var img = btn.querySelector('img');
+    if (!img) return;
+    lastFocus = btn;
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = btn.getAttribute('data-caption') || img.alt || '';
+    lb.classList.add('open');
+    document.body.classList.add('lb-open');
+    lbClose.focus();
+  }
+  function closeLb() {
+    lb.classList.remove('open');
+    document.body.classList.remove('lb-open');
+    lbImg.removeAttribute('src');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button.shot') : null;
+    if (btn) { openLb(btn); return; }
+    if (e.target === lb || e.target.closest('#lbClose')) closeLb();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeLb();
+  });
+})();
+</script>
+<script id="ke-crumbs-js">
+(function () {
+  function closeAll(except) {
+    var open = document.querySelectorAll('.crumb.is-open');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] === except) continue;
+      open[i].classList.remove('is-open');
+      var b = open[i].querySelector('.crumb-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var btn = t.closest ? t.closest('.crumb-btn') : null;
+    if (btn) {
+      var c = btn.closest('.crumb');
+      var willOpen = !c.classList.contains('is-open');
+      closeAll(c);
+      c.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      return;
+    }
+    var opt = t.closest ? t.closest('[data-work-opt]') : null;
+    if (opt) {
+      e.preventDefault();
+      var panel = opt.closest('.work-panel');
+      if (panel) {
+        var key = opt.getAttribute('data-work-opt');
+        var panes = panel.querySelectorAll('.work-pane');
+        for (var i = 0; i < panes.length; i++) panes[i].classList.toggle('is-on', panes[i].getAttribute('data-work-pane') === key);
+        var items = panel.querySelectorAll('[data-work-opt]');
+        for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-cur', items[j] === opt);
+      }
+      closeAll(null);
+      return;
+    }
+    if (t.closest && t.closest('.crumb-item')) { closeAll(null); return; }
+    if (!(t.closest && t.closest('.crumb'))) closeAll(null);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+})();
+</script>
+<script id="ke-doubao-page-links">
+(function(){
+  var h = location.hostname;
+  if (!/(\.doubao\.link|\.feishu\.link)$/.test(h)) return;
+  var map = {
+    'index.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2',
+    'skills.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc',
+    'local-chat.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg',
+    'ke-browser.html': 'https://kelianwei.github.io/ke-browser.html',
+    'ke-mark.html': 'https://kelianwei.github.io/ke-mark.html',
+    'ke-rec.html': 'https://kelianwei.github.io/ke-rec.html',
+    'ke-vault.html': 'https://kelianwei.github.io/ke-vault.html'
+  };
+  var links = document.querySelectorAll('a[href]');
+  for (var i = 0; i < links.length; i++) {
+    var a = links[i], href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('//') === 0 || /^[a-zA-Z][\w+.-]*:/.test(href)) continue;
+    var m = href.match(/^(?:\.\.?\/)*([^?#]+)([?#].*)?$/);
+    if (!m) continue;
+    var path = m[1], tail = m[2] || '';
+    if (path.indexOf('resume/') === 0) {
+      a.setAttribute('href', 'https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8' + tail);
+    } else if (map[path]) {
+      a.setAttribute('href', map[path] + tail);
+    }
+  }
+})();
+</script>
+</body>
+</html>

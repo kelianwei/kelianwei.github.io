@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no" class="notranslate">
+<head>
+<meta name="google" content="notranslate">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ke Mark — 截屏框选写一句，AI 自动改</title>
+<meta name="description" content="Ke Mark 是常驻 macOS 菜单栏的界面反馈工具：⌥⌘Q 冻结屏幕框选，画矩形、箭头、写文字，写一句评论，⌘↵ 提交；launchd 守护把反馈交给豆包 CLI，AI 改完把结论写回卡片。23 个 Swift 文件、4,379 行，6 种状态，管理窗口 ⌘O。">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Ke Mark — 截屏框选写一句，AI 自动改">
+<meta property="og:description" content="菜单栏视觉反馈 · ⌥⌘Q 框选 · 6 种状态 · 管理窗口 · 23 个 Swift 文件、4,379 行">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://kelianwei.github.io/ke-mark.html">
+<link rel="icon" type="image/webp" href="assets/km-icon.webp">
+<link rel="apple-touch-icon" href="assets/km-icon.webp">
+<style>
+/* ============================================================
+   变量与基础
+   ============================================================ */
+:root{
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --line:rgba(0,0,0,.1);
+  --line-2:rgba(0,0,0,.06);
+  --bg:#ffffff;
+  --bg-alt:#f5f5f7;
+  --bg-dark:#000000;
+  --card-dark:#101013;
+  --accent:#5856f5;
+  --accent-2:#8b5cf6;
+  --accent-3:#ec4899;
+  --grad:linear-gradient(120deg,#4f46e5 0%,#8b5cf6 52%,#ec4899 100%);
+  --grad-soft:linear-gradient(120deg,#6d6af8 0%,#a78bfa 52%,#f472b6 100%);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:17px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+  font-feature-settings:"tnum" 0;
+}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+section{scroll-margin-top:56px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+/* ============================================================
+   导航
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:48px;
+  background:rgba(251,251,253,.78);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.nav-inner{max-width:1120px;margin:0 auto;height:100%;padding:0 22px;display:flex;align-items:center;gap:16px}
+.nav-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.nav-brand img{width:21px;height:21px;border-radius:6px}
+.nav-menu{display:flex;align-items:center;gap:16px;flex:1;min-width:0;margin-left:2px}
+/* 面包屑下拉：全站统一的站点导航（首页 / Skill / 软件） */
+.crumbs{display:flex;align-items:center;gap:0;white-space:nowrap;position:relative;min-width:0}
+.crumb{position:relative}
+.crumb-btn{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 5px;border-radius:8px;font-family:inherit;font-size:12.5px;line-height:1.45;color:rgba(0,0,0,.62);cursor:pointer;transition:background .15s,color .15s}
+.crumb-btn:hover{color:var(--ink);background:rgba(0,0,0,.055)}
+.crumb-btn[aria-expanded="true"]{color:var(--ink);background:rgba(0,0,0,.08)}
+.crumb-btn.is-cur{color:var(--ink);font-weight:600}
+.crumb-cv{flex:none;width:9px;height:9px;opacity:.5;transition:transform .18s}
+.crumb-btn[aria-expanded="true"] .crumb-cv{transform:rotate(180deg)}
+.crumb-sep{color:rgba(0,0,0,.24);font-size:11px;padding:0 1px;user-select:none}
+.crumb-pop{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:250px;max-width:340px;background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06);padding:6px;z-index:90;max-height:min(74vh,560px);overflow:auto}
+.crumb.is-open .crumb-pop{display:block}
+.crumb-pop.crumb-pop-wide{grid-template-columns:1fr 1fr;gap:0 6px;width:560px;max-width:none}
+.crumb.is-open .crumb-pop.crumb-pop-wide{display:grid}
+.crumb-col{display:flex;flex-direction:column;gap:1px;min-width:0}
+.crumb-gt{font-size:11px;font-weight:600;color:var(--ink-3);padding:7px 10px 3px;letter-spacing:.02em}
+.crumb-item{display:block;padding:6px 10px 7px;border-radius:9px}
+.crumb-item:hover{background:rgba(0,0,0,.05)}
+.crumb-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35}
+.crumb-item small{display:block;font-size:11px;color:var(--ink-2);line-height:1.4;margin-top:1px;white-space:normal}
+.crumb-item.is-cur b::after{content:"✓";font-size:10.5px;color:var(--accent);font-weight:700}
+/* 本页目录：只放页内锚点 */
+.nav-links{display:flex;align-items:center;gap:22px;margin-left:auto}
+.nav-links a{font-size:12px;color:rgba(0,0,0,.66);transition:color .2s;white-space:nowrap}
+.nav-links a:hover{color:var(--accent)}
+.nav-links a.active{color:var(--accent);font-weight:600}
+.nav-links a.nav-cta{
+  border:1px solid rgba(0,0,0,.28);border-radius:980px;padding:3px 12px 4px;
+  transition:all .2s;
+}
+.nav-links a.nav-cta:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-toggle{
+  display:none;margin-left:auto;width:34px;height:34px;border:0;background:transparent;
+  cursor:pointer;align-items:center;justify-content:center;border-radius:8px;
+}
+.nav-toggle span{display:block;width:17px;height:1.5px;background:var(--ink);position:relative}
+.nav-toggle span::before,.nav-toggle span::after{content:"";position:absolute;left:0;width:17px;height:1.5px;background:var(--ink);transition:transform .25s}
+.nav-toggle span::before{top:-5.5px}
+.nav-toggle span::after{top:5.5px}
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero{position:relative;padding:112px 0 0;text-align:center;overflow:hidden}
+.hero::before{
+  content:"";position:absolute;left:50%;top:-260px;width:1500px;height:1100px;transform:translateX(-50%);
+  background:
+    radial-gradient(520px 360px at 28% 34%,rgba(88,86,245,.20),transparent 68%),
+    radial-gradient(520px 360px at 72% 28%,rgba(236,72,153,.15),transparent 68%),
+    radial-gradient(640px 420px at 50% 58%,rgba(56,189,248,.13),transparent 70%);
+  filter:blur(24px);pointer-events:none;z-index:-1;
+}
+.hero-icon{
+  width:88px;height:88px;border-radius:21px;margin:0 auto 22px;
+  box-shadow:0 22px 50px -12px rgba(88,86,245,.45),0 4px 12px rgba(0,0,0,.12);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--accent);
+  background:rgba(88,86,245,.08);border:1px solid rgba(88,86,245,.18);
+  padding:6px 14px;border-radius:980px;margin-bottom:22px;
+}
+.hero-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1{
+  margin:0;font-size:clamp(48px,8vw,104px);line-height:1.02;font-weight:700;
+  letter-spacing:-.045em;
+}
+.hero .tagline{
+  margin:18px auto 0;max-width:1020px;padding:0 20px;
+  font-size:clamp(21px,2.9vw,38px);line-height:1.18;font-weight:600;letter-spacing:-.03em;
+}
+.hero .tagline em{
+  font-style:normal;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{
+  margin:18px auto 0;max-width:820px;padding:0 24px;
+  font-size:clamp(16px,1.5vw,19px);line-height:1.62;color:var(--ink-2);
+}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:28px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--grad);color:#fff;font-size:16px;font-weight:600;
+  padding:12px 26px;border-radius:980px;
+  box-shadow:0 12px 30px -8px rgba(88,86,245,.55);
+  transition:transform .25s var(--ease),box-shadow .25s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 16px 36px -8px rgba(88,86,245,.65)}
+.link-more{color:var(--accent);font-size:16px;font-weight:500}
+.link-more:hover{text-decoration:underline}
+.hero-back{display:inline-block;margin-top:18px;font-size:13.5px;color:var(--ink-3);transition:color .2s}
+.hero-back:hover{color:var(--accent)}
+.hero-shot{margin:48px auto 0;max-width:1220px;padding:0 24px;position:relative}
+.hero-shot .glow{
+  position:absolute;left:12%;right:12%;bottom:-6%;height:55%;border-radius:50%;
+  background:linear-gradient(90deg,rgba(88,86,245,.35),rgba(236,72,153,.3));
+  filter:blur(80px);z-index:-1;opacity:.55;
+}
+.shot{
+  display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;
+  border-radius:16px;overflow:hidden;position:relative;
+  box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 24px -6px rgba(0,0,0,.12),0 42px 90px -22px rgba(0,0,0,.32);
+  transition:transform .5s var(--ease),box-shadow .5s;
+  text-align:left;
+}
+.hero-shot .shot{transform-origin:50% 100%}
+.hero-shot .shot:hover{transform:translateY(-3px)}
+.shot:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.hero-caption{
+  margin:22px auto 0;font-size:14px;color:var(--ink-3);text-align:center;padding:0 24px;
+}
+.hero-caption b{color:var(--ink-2);font-weight:600}
+.scroll-cue{
+  display:flex;flex-direction:column;align-items:center;gap:4px;margin:26px auto 0;
+  font-size:12px;color:var(--ink-3);letter-spacing:.08em;
+}
+.scroll-cue svg{animation:bounce 2.2s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(5px);opacity:1}}
+
+/* ============================================================
+   数据条
+   ============================================================ */
+.stats{background:var(--bg-alt);padding:74px 0 70px;margin-top:90px}
+.stats-grid{
+  max-width:1180px;margin:0 auto;padding:0 24px;
+  display:grid;grid-template-columns:repeat(3,1fr);row-gap:44px;
+}
+.stat{padding:4px 36px;border-left:1px solid var(--line)}
+.stat:nth-child(3n+1){border-left:0;padding-left:8px}
+.stat b{
+  display:block;font-size:clamp(42px,4.8vw,64px);line-height:1;font-weight:700;letter-spacing:-.035em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.stat b small{font-size:.42em;font-weight:600;letter-spacing:0;margin-left:4px}
+.stat > span{display:block;margin-top:12px;font-size:15px;color:var(--ink-2);line-height:1.45}
+.stats-note{
+  max-width:1180px;margin:44px auto 0;padding:22px 24px 0;
+  border-top:1px solid var(--line);font-size:14px;color:var(--ink-3);text-align:center;line-height:1.9;
+}
+.stats-note code{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+  background:rgba(0,0,0,.05);padding:2px 7px;border-radius:6px;margin:0 2px;
+}
+
+/* ============================================================
+   通用区块
+   ============================================================ */
+.sec{padding:150px 0}
+.sec-alt{background:var(--bg-alt)}
+.dark{background:var(--bg-dark);color:#f5f5f7}
+.dark .lede,.dark .sec-sub{color:#a1a1a6}
+.sec-head{max-width:940px;margin:0 auto 78px;padding:0 24px;text-align:center}
+.eyebrow{
+  display:inline-block;margin-bottom:16px;
+  font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--accent);
+}
+.dark .eyebrow{
+  background:var(--grad-soft);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sec-head h2{
+  margin:0;font-size:clamp(36px,5.4vw,72px);line-height:1.07;font-weight:700;letter-spacing:-.04em;
+}
+.lede{
+  margin:24px auto 0;max-width:820px;
+  font-size:clamp(17px,1.8vw,22px);line-height:1.6;color:var(--ink-2);
+}
+.sec-head .lede{padding:0 8px}
+
+/* 揭示动画 */
+.js .reveal{opacity:0;transform:translateY(30px);transition:opacity .95s var(--ease),transform .95s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal[data-d="1"]{transition-delay:.09s}
+.js .reveal[data-d="2"]{transition-delay:.18s}
+.js .reveal[data-d="3"]{transition-delay:.27s}
+
+/* ============================================================
+   深色 bento
+   ============================================================ */
+.bento{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.tile{
+  background:linear-gradient(180deg,#141418 0%,#0b0b0d 100%);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:30px;padding:30px 30px 38px;
+  position:relative;overflow:hidden;
+}
+.tile::before{
+  content:"";position:absolute;inset:0 0 auto;height:220px;pointer-events:none;
+  background:radial-gradient(520px 200px at 50% 0%,rgba(99,102,241,.16),transparent 72%);
+}
+.tile-full{grid-column:1 / -1}
+.tile .shot{
+  border-radius:14px;position:relative;z-index:1;
+  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -18px rgba(0,0,0,.85),0 0 90px -30px rgba(124,58,237,.45);
+}
+.tile .shot:hover{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 36px 70px -18px rgba(0,0,0,.9),0 0 110px -26px rgba(124,58,237,.6)}
+.tile-text{position:relative;z-index:1;margin:34px auto 0;text-align:center;max-width:780px}
+.tile-half .tile-text{text-align:left;margin-left:0;margin-right:0;max-width:none}
+.tile h3{margin:0;font-size:clamp(23px,2.2vw,30px);font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.tile p{margin:12px 0 0;font-size:16px;line-height:1.72;color:#a1a1a6}
+.tile-tag{
+  display:inline-block;margin-bottom:14px;font-size:12px;font-weight:600;letter-spacing:.08em;
+  color:#c4b5fd;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.32);
+  padding:4px 11px;border-radius:980px;
+}
+.tile-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;justify-content:center}
+.tile-half .tile-points{justify-content:flex-start}
+.tile-points span{
+  font-size:12.5px;color:#d4d4d8;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);padding:4px 11px;border-radius:980px;white-space:nowrap;
+}
+
+/* ============================================================
+   行式布局
+   ============================================================ */
+.row{
+  max-width:var(--maxw);margin:0 auto 118px;padding:0 24px;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:58px;align-items:center;
+}
+.row:last-child{margin-bottom:0}
+.grid-2 + .row{margin-top:118px}
+.row-rev{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+.row-rev .row-text{order:2}
+.row-rev .row-visual{order:1}
+.row-kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.08em;
+  color:var(--accent);margin-bottom:14px;
+}
+.row-kicker i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink-3);letter-spacing:.02em}
+.row h3{margin:0;font-size:clamp(28px,3.3vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.035em}
+.row .row-sub{margin:12px 0 0;font-size:clamp(16px,1.5vw,19px);font-weight:500;color:var(--ink);line-height:1.5}
+.row p{margin:14px 0 0;font-size:16.5px;line-height:1.75;color:var(--ink-2)}
+.checks{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:11px}
+.checks li{
+  position:relative;padding-left:26px;font-size:15.5px;line-height:1.65;color:#3a3a3c;
+}
+.checks li::before{
+  content:"";position:absolute;left:0;top:.52em;width:14px;height:14px;border-radius:50%;
+  background:rgba(88,86,245,.12);
+}
+.checks li::after{
+  content:"";position:absolute;left:4.2px;top:calc(.52em + 4.2px);width:5.6px;height:3.2px;
+  border-left:1.6px solid var(--accent);border-bottom:1.6px solid var(--accent);
+  transform:rotate(-45deg);
+}
+.checks li code,.card p code,.eng p code,.spec-note code{
+  font-family:var(--mono);font-size:12.5px;background:rgba(0,0,0,.055);padding:1.5px 6px;border-radius:5px;color:#3a3a3c;
+}
+.dark .checks li{color:#c7c7cc}
+.dark .checks li::before{background:rgba(139,92,246,.22)}
+.dark .checks li::after{border-color:#c4b5fd}
+
+/* 卡片网格（2 列） */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:26px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.card{
+  background:#fff;border-radius:28px;padding:30px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 44px -20px rgba(0,0,0,.16);
+}
+.card .shot{margin-bottom:26px}
+.card h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.25}
+.card p{margin:12px 0 0;font-size:15.5px;line-height:1.72;color:var(--ink-2)}
+.card .mini-tag{
+  display:inline-block;margin-bottom:12px;font-size:12px;font-weight:600;letter-spacing:.06em;
+  color:var(--accent);background:rgba(88,86,245,.08);padding:4px 10px;border-radius:980px;
+}
+.card + .card .mini-tag{margin-top:0}
+
+/* ============================================================
+   工程实现
+   ============================================================ */
+.arch{
+  max-width:var(--maxw);margin:0 auto 56px;padding:26px;
+  background:var(--bg-alt);border-radius:28px;
+}
+.arch-row{display:flex;align-items:stretch;gap:10px}
+.arch-row + .arch-row{margin-top:14px}
+.arch-box{
+  flex:1;min-width:0;background:#fff;border:1px solid var(--line-2);border-radius:16px;
+  padding:16px 16px 15px;box-shadow:0 8px 22px -16px rgba(0,0,0,.25);
+}
+.arch-box b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.arch-box small{display:block;margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.arch-tag{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);
+  margin-bottom:6px;text-transform:uppercase;
+}
+.arch-box-accent{
+  background:linear-gradient(160deg,#141418,#0b0b0d);border-color:transparent;color:#f5f5f7;
+  box-shadow:0 18px 40px -16px rgba(88,86,245,.55);
+}
+.arch-box-accent .arch-tag{color:#c4b5fd}
+.arch-box-accent small{color:#a1a1a6}
+.arch-arrow{
+  flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+  color:var(--ink-3);font-size:16px;font-weight:600;
+}
+.arch-note{
+  margin:16px 4px 0;font-size:13px;color:var(--ink-2);line-height:1.7;
+}
+.arch-note b{color:var(--ink);font-weight:600}
+
+.eng-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.eng{
+  background:#fff;border:1px solid var(--line-2);border-radius:24px;padding:26px 26px 28px;
+  box-shadow:0 14px 34px -24px rgba(0,0,0,.22);
+}
+.eng .num{
+  display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px;
+}
+.eng h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.3}
+.eng p{margin:10px 0 0;font-size:14.5px;line-height:1.72;color:var(--ink-2)}
+.eng-foot{
+  max-width:var(--maxw);margin:36px auto 0;padding:0 24px;text-align:center;
+  font-size:14px;color:var(--ink-3);line-height:1.9;
+}
+
+/* ============================================================
+   规格表
+   ============================================================ */
+.spec-wrap{padding:0 24px;overflow-x:auto}
+.spec-table{
+  width:100%;max-width:var(--maxw);margin:0 auto;border-collapse:collapse;
+  background:#fff;border-radius:24px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 24px 54px -30px rgba(0,0,0,.22);
+  table-layout:fixed;
+}
+.spec-table th{
+  text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-3);
+  padding:16px 22px;border-bottom:1px solid var(--line);
+}
+.spec-table th:nth-child(1){width:22%}
+.spec-table th:nth-child(2){width:12%}
+.spec-table td{
+  padding:18px 22px;border-bottom:1px solid var(--line-2);vertical-align:top;
+  font-size:15px;line-height:1.65;color:var(--ink-2);
+}
+.spec-table tr:last-child td{border-bottom:0}
+.spec-table td:first-child{font-weight:700;color:var(--ink);font-size:15.5px;letter-spacing:-.01em}
+.spec-table td:nth-child(2){font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap;padding-top:20px}
+.spec-chips{
+  max-width:var(--maxw);margin:40px auto 0;padding:0 24px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:14px;
+}
+.spec-chip{
+  background:#fff;border-radius:16px;padding:18px 18px 16px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 24px -18px rgba(0,0,0,.2);
+}
+.spec-chip b{display:block;font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink)}
+.spec-chip span{display:block;margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.spec-note{
+  max-width:var(--maxw);margin:30px auto 0;padding:0 24px;
+  font-size:13.5px;color:var(--ink-3);line-height:1.85;text-align:center;
+}
+
+/* ============================================================
+   页脚
+   ============================================================ */
+.footer{background:#000;color:#f5f5f7;padding:96px 0 46px;text-align:center}
+.footer img{width:74px;height:74px;border-radius:18px;margin:0 auto 22px;box-shadow:0 18px 44px -12px rgba(124,58,237,.55)}
+.footer h2{margin:0;font-size:clamp(28px,4vw,46px);font-weight:700;letter-spacing:-.035em;line-height:1.1}
+.footer .foot-tag{margin:14px auto 0;max-width:620px;font-size:16px;color:#a1a1a6;line-height:1.7;padding:0 24px}
+.foot-links{display:flex;justify-content:center;gap:28px;margin-top:30px;font-size:14px;flex-wrap:wrap}
+.foot-links a{color:#d2d2d7;transition:color .2s}
+.foot-links a:hover{color:#fff}
+.foot-rule{width:min(760px,86vw);height:1px;background:rgba(255,255,255,.14);margin:52px auto 26px}
+.foot-fine{font-size:12.5px;color:#86868b;line-height:1.9;padding:0 24px}
+.foot-fine b{color:#a1a1a6;font-weight:500}
+
+/* ============================================================
+   Lightbox
+   ============================================================ */
+.lb{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:26px;background:rgba(0,0,0,.88);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.lb.open{display:flex}
+.lb figure{margin:0;max-width:min(1540px,95vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+.lb img{
+  max-width:100%;max-height:82vh;width:auto;height:auto;border-radius:14px;
+  box-shadow:0 40px 100px rgba(0,0,0,.6);background:#0b0b0d;
+}
+.lb figcaption{font-size:14px;color:#d2d2d7;text-align:center;line-height:1.6;max-width:780px}
+.lb-close{
+  position:absolute;top:18px;right:22px;width:42px;height:42px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer;
+  transition:background .2s;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+body.lb-open{overflow:hidden}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width:1000px){
+  .nav-links{gap:13px}
+  .crumb-btn{padding:4px 7px 5px;font-size:12px}
+  .crumb-pop.crumb-pop-wide{width:520px}
+  .nav-menu{gap:12px}
+  .nav-inner{gap:12px}
+  .row,.row-rev{grid-template-columns:1fr;gap:34px;margin-bottom:84px}
+  .row-rev .row-text{order:1}
+  .row-rev .row-visual{order:2}
+  .eng-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(3,1fr)}
+  .arch-row{flex-wrap:wrap}
+  .arch-box{flex:1 1 calc(50% - 22px)}
+  .arch-arrow{display:none}
+  .arch-row-alt .arch-box:last-child{display:none}
+}
+@media (max-width:960px){
+  .nav-links a[href^="#"]{display:none}
+}
+@media (max-width:820px){
+  .nav-toggle{display:flex}
+  .nav-menu{display:none}
+  .nav.open .nav-menu{
+    display:flex;position:absolute;top:48px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:14px;margin:0;padding:14px 22px 18px;
+    background:#fbfbfd;
+    box-shadow:0 22px 44px -18px rgba(0,0,0,.28);
+    border-bottom:1px solid var(--line);
+  }
+  .nav.open .crumbs{flex-wrap:wrap;gap:2px}
+  .nav.open .crumb-btn{padding:8px 12px;font-size:15px;background:rgba(0,0,0,.055)}
+  .nav.open .crumb-btn.is-cur{background:var(--ink);color:#fff}
+  .nav.open .crumb-sep{display:none}
+  .nav.open .crumb-pop{position:static;display:none;min-width:0;max-width:none;width:auto;border:0;box-shadow:none;background:transparent;padding:0 0 4px 10px;max-height:none;overflow:visible}
+  .nav.open .crumb.is-open .crumb-pop{display:block}
+  .nav.open .crumb-pop.crumb-pop-wide{grid-template-columns:1fr}
+  .nav.open .crumb.is-open .crumb-pop.crumb-pop-wide{display:block}
+  .nav.open .nav-links{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+  .nav.open .nav-links a{padding:12px 0;font-size:15px;border-bottom:1px solid var(--line-2)}
+  .nav.open .nav-links a[href^="#"]{display:block}
+  .nav.open .nav-links a:last-child{border-bottom:0}
+  .nav.open .nav-links a.nav-cta{border:0;border-radius:0;margin-top:4px;color:var(--accent);font-weight:600}
+  .bento{grid-template-columns:1fr;gap:20px}
+  .grid-2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr);row-gap:32px}
+  .stat{padding:2px 18px}
+  .stat:nth-child(3n+1){border-left:0;padding-left:18px}
+  .stat:nth-child(2n+1){border-left:0;padding-left:4px}
+  .sec{padding:104px 0}
+  .sec-head{margin-bottom:52px}
+  .hero{padding-top:110px}
+  .tile{padding:22px 20px 28px;border-radius:24px}
+  .tile-text{margin-left:auto;margin-right:auto}
+  .card{padding:22px 20px 26px;border-radius:24px}
+  .spec-table{table-layout:auto;min-width:640px}
+  .spec-chip b{font-size:22px}
+}
+@media (max-width:560px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .spec-chips{grid-template-columns:repeat(2,1fr)}
+  .eng-grid{grid-template-columns:1fr}
+  .arch-box{flex:1 1 100%}
+  .hero-cta{gap:16px}
+  .hero-eyebrow{font-size:11.5px;padding:5px 12px;line-height:1.6;border-radius:18px;max-width:calc(100% - 32px)}
+  .sec-head h2{font-size:32px}
+  .tile-text{margin-top:24px}
+  .lb{padding:14px}
+  .lb img{max-height:76vh}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .scroll-cue svg{animation:none}
+  .shot,.btn{transition:none}
+}
+</style>
+<!-- 隐藏豆包 Link 平台注入的「豆包 AI 生成」水印（平台浮层，不在页面内容里） -->
+<style id="ke-no-doubao-watermark">
+#miaoda-html-comment,
+iframe[src^="https://comment.doubao.link/"],
+#ccm-html-header-ssr,
+[data-ccm-header-backdrop]{display:none!important}
+</style>
+<script id="ke-no-doubao-watermark-js">
+(function(){
+  var MARK='style[data-ke-no-watermark]';
+  var CSS='.ccm-header-watermark{display:none!important}';
+  function inject(sr){
+    if(!sr) return;
+    if(!sr.querySelector(MARK)){
+      var st=document.createElement('style');
+      st.setAttribute('data-ke-no-watermark','');
+      st.textContent=CSS;
+      sr.appendChild(st);
+    }
+    var wm=sr.querySelector('.ccm-header-watermark');
+    if(wm) wm.style.setProperty('display','none','important');
+    if(!sr.__keWmWatch){
+      try{
+        sr.__keWmWatch=new MutationObserver(function(){
+          if(!sr.querySelector(MARK)) inject(sr);
+        });
+        sr.__keWmWatch.observe(sr,{childList:true,subtree:true});
+      }catch(e){}
+    }
+  }
+  function scan(){
+    document.querySelectorAll('#ccm-html-header-ssr,[data-miaoda-overlay]').forEach(function(el){
+      if(el.shadowRoot) inject(el.shadowRoot);
+    });
+    var f=document.getElementById('miaoda-html-comment');
+    if(f && f.style.display!=='none') f.style.setProperty('display','none','important');
+  }
+  scan();
+  try{
+    new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','src']});
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',scan);
+  window.addEventListener('load',scan);
+  document.addEventListener('visibilitychange',scan);
+  setInterval(scan,1000);
+})();
+</script>
+
+<!-- ke-i18n:start -->
+<script id="ke-i18n-boot">
+(function(){
+  var q=null; try{ q=new URLSearchParams(location.search).get('lang'); }catch(e){}
+  if (q) { q=String(q).toLowerCase(); if (q!=='zh'&&q!=='en'&&q!=='ja') q=null; }
+  var s=null; try{ s=localStorage.getItem('ke-lang'); }catch(e){}
+  if (s) { s=String(s).toLowerCase(); if (s!=='zh'&&s!=='en'&&s!=='ja') s=null; }
+  var lang=q||s||'zh';
+  window.__KE_LANG=lang;
+  document.documentElement.lang = lang==='zh'?'zh-CN':(lang==='ja'?'ja':'en');
+  document.documentElement.setAttribute('data-ke-lang',lang);
+  if (q) { try{ localStorage.setItem('ke-lang',lang); }catch(e){} }
+})();
+window.KE_I18N={"leaf":{"首页":["Home","ホーム"],"软件":["Software","ソフトウェア"],"Skill":["Skill","スキル"],"一个窗口，装下你和 AI 的全部工作流":["One window for your whole workflow with AI","ひとつのウィンドウに、あなたと AI のワークフローを"],"给自己用的 Mac 极简浏览器":["A minimal Mac browser built for myself","自分用の Mac ミニマルブラウザ"],"截屏框选写一句，AI 自动改":["Screenshot, mark it, say a word — AI fixes it","スクショを囲んで一言書けば、AI が直す"],"整屏 + 麦克风 + 电脑声音录成 mp4":["Screen + mic + system audio, straight to mp4","画面・マイク・システム音声を 1 本の mp4 に"],"自研密码库：常驻服务 + 手机自动填充":["Home-grown vault: daemon + phone autofill","自作パスワード保管庫：常駐サービス＋スマホ自動入力"],"接上 Ollama，和本机模型聊天干活":["Connect Ollama and chat with local models doing real work","Ollama につないで、ローカルモデルと会話しながら仕事"],"本地口播视频剪辑流水线":["Local talking-head video editing pipeline","ローカルでのトーク動画編集パイプライン"],"视频总结与六维质量评分":["Video summaries with six-axis quality scores","動画まとめと 6 軸の品質スコア"],"B站 + 小红书投稿物料":["Bilibili + Xiaohongshu publishing kit","B 站＋小紅書の投稿素材"],"配置驱动的 Scrapy 采集":["Config-driven Scrapy crawling","設定駆動の Scrapy 収集"],"后台操控 macOS 原生 App":["Drive native macOS apps in the background","macOS ネイティブアプリをバックグラウンド操作"],"KeAccess + ADB 操控手机平板":["KeAccess + ADB control for phones and tablets","KeAccess＋ADB でスマホ・タブレットを操作"],"中枢网关规则与变量管理":["Rules and variables for the Mi Home hub gateway","中核ゲートウェイのルールと変数を管理"],"扫岗 → 评估 → 简历 → 面试":["Scan → assess → resume → interview","求人探し → 評価 → 履歴書 → 面接"],"本地模型对话":["Local Model Chat","ローカルモデルチャット"],"视频剪辑":["Video Editing","動画編集"],"视频洞察":["Video Insights","動画インサイト"],"投稿物料":["Publishing Kit","投稿素材"],"爬虫运维":["Crawler Ops","クローラー運用"],"桌面操控":["Desktop Control","デスクトップ操作"],"安卓操控":["Android Control","Android 操作"],"米家极客版":["Mijia Geek Edition","米家極客版"],"求职流水线":["Job-Hunt Pipeline","就職パイプライン"],"Ke Mark — 截屏框选写一句，AI 自动改":["Ke Mark — screenshot, mark it, say a word, AI fixes it","Ke Mark — スクショを囲んで一言、AI が直す"],"Ke Mark 是常驻 macOS 菜单栏的界面反馈工具：⌥⌘Q 冻结屏幕框选，画矩形、箭头、写文字，写一句评论，⌘↵ 提交；launchd 守护把反馈交给豆包 CLI，AI 改完把结论写回卡片。23 个 Swift 文件、4,379 行，6 种状态，管理窗口 ⌘O。":["Ke Mark is a visual feedback tool that lives in the macOS menu bar: ⌥⌘Q freezes the screen for a box selection, draw rectangles, arrows or text, add one comment line, hit ⌘↵ to submit. A launchd watcher hands the feedback to the Doubao CLI, and the AI writes its conclusion back to the card. 23 Swift files, 4,379 lines, 6 states, manager window on ⌘O.","Ke Mark は macOS メニューバーに常駐するビジュアルフィードバックツール。⌥⌘Q で画面を凍結して範囲選択し、矩形・矢印・テキストで印を付け、コメントを一言書いて ⌘↵ で送信。launchd の監視が豆包 CLI に渡し、AI が結果をカードに書き戻す。23 の Swift ファイル、4,379 行、6 状態、管理ウィンドウは ⌘O。"],"菜单栏视觉反馈 · ⌥⌘Q 框选 · 6 种状态 · 管理窗口 · 23 个 Swift 文件、4,379 行":["Menu-bar visual feedback · ⌥⌘Q selection · 6 states · manager window · 23 Swift files, 4,379 lines","メニューバーのビジュアルフィードバック · ⌥⌘Q 範囲選択 · 6 状態 · 管理ウィンドウ · 23 Swift ファイル、4,379 行"],"一个住在菜单栏里的视觉反馈工具：按 ⌥⌘Q 冻结屏幕框选，用矩形、箭头、文字标出问题，写一句评论，⌘↵ 提交；守护进程把反馈交给豆包 CLI，改完把结论写回卡片。从「待处理」到「已完成」一共六种状态，菜单栏图标上还挂着角标。":["A visual feedback tool that lives in the menu bar: press ⌥⌘Q to freeze the screen and select an area, mark it with rectangles, arrows and text, add one comment line, hit ⌘↵ to submit. A launchd watcher hands the feedback to the Doubao CLI and writes the conclusion back onto the card. Six states from pending to done, with a badge on the menu-bar icon.","メニューバーに住むビジュアルフィードバックツール。⌥⌘Q で画面を凍結して範囲選択し、矩形・矢印・テキストで印を付け、コメントを一言書いて ⌘↵ で送信。launchd の監視がフィードバックを豆包 CLI に渡し、結果をカードに書き戻す。待機から完了まで 6 状態、メニューバーのアイコンにはバッジも付く。"],"探索全部功能":["Explore all features","すべての機能を見る"],"查看技术规格 ›":["View tech specs ›","技術仕様を見る ›"],"← 返回 Ke Hub 首页":["← Back to Ke Hub home","← Ke Hub ホームへ戻る"],"向下滚动":["Scroll down","下へスクロール"],"个源文件 / 行 Swift":["source files / lines of Swift","ソースファイル / Swift 行数"],"种状态：待处理 · AI 处理中 · 待打包 · 需你处理 · 已完成 · 已忽略":["states: pending · AI working · to package · needs you · done · ignored","状態：待機・AI 処理中・パッケージ待ち・要対応・完了・無視"],"条已完成反馈（截至 2027-01）":["done feedback items (as of 2027-01)","完了したフィードバック（2027-01 時点）"],"种标注：矩形 / 箭头 / 文字（1 / 2 / 3）":["annotation tools: rectangle / arrow / text (1 / 2 / 3)","注釈ツール：矩形・矢印・テキスト（1 / 2 / 3）"],"秒：守护进程轮询间隔（另有 WatchPaths 即时触发）":["seconds: watcher poll interval (plus WatchPaths instant trigger)","秒：監視プロセスのポーリング間隔（WatchPaths で即時起動も）"],"个全局热键：⌥⌘Q":["global hotkey: ⌥⌘Q","グローバルホットキー：⌥⌘Q"],"全局热键 ⌥⌘Q：随时冻结屏幕，框选要反馈的那块区域。":["Global hotkey ⌥⌘Q: freeze the screen anytime and select the area to report.","グローバルホットキー ⌥⌘Q：いつでも画面を凍結し、報告したい範囲を選択。"],"工具栏：矩形 / 箭头 / 文字，按 1 / 2 / 3 切换；说不清的就写在评论框里。":["Toolbar: rectangle / arrow / text, switched with 1 / 2 / 3; if words are easier, write them in the comment box.","ツールバー：矩形・矢印・テキストを 1 / 2 / 3 で切替。言葉のほうが早ければコメント欄へ。"],"项目胶囊必选：ke-hub、ke-browser 等，系统层面的问题选「macOS」。":["A project pill is required: ke-hub, ke-browser and so on; system-level issues pick “macOS”.","プロジェクトピルは必須：ke-hub、ke-browser など。システム全体の問題は「macOS」を選ぶ。"],"⌘↵ 提交：截图按编号存到 Application Support/KeMark/images/，记录写进 feedback.json，一份 Markdown 直接进剪贴板。":["⌘↵ submits: the screenshot is saved by id under Application Support/KeMark/images/, the record into feedback.json, and a Markdown copy lands on the clipboard.","⌘↵ で送信：スクショは番号付きで Application Support/KeMark/images/ に保存、記録は feedback.json へ、Markdown がそのままクリップボードに入る。"],"六种状态":["Six states","6 つの状態"],"从待处理到已完成，一眼看清。":["From pending to done, clear at a glance.","待機から完了まで、ひと目で分かる。"],"待处理（琥珀）→ AI 处理中（蓝）→ 待打包（青）→ 需你处理（紫）→ 已完成（绿）/ 已忽略（灰）。菜单栏图标上挂着待办角标，弹窗里列着最近两条 AI 处理与它们的 AI 结论。":["Pending (amber) → AI working (blue) → to package (teal) → needs you (purple) → done (green) / ignored (grey). The menu-bar icon carries the pending badge, and the popover lists the latest two AI-processed items with their conclusions.","待機（琥珀）→ AI 処理中（青）→ パッケージ待ち（ティール）→ 要対応（紫）→ 完了（緑）/ 無視（グレー）。メニューバーのアイコンに待機バッジ、ポップオーバーには直近 2 件の AI 処理と結論が並ぶ。"],"管理窗口 ⌘O":["Manager window ⌘O","管理ウィンドウ ⌘O"],"搜得到、选得多、改得回。":["Searchable, multi-select, reversible.","検索でき、複数選択でき、元に戻せる。"],"已完成 / 待办 / 已忽略 / 全部四个标签页，搜索框按评论、截图文字、AI 结论或 #id 找；单条可复制、忽略、删除、再试一次、恢复，也能多选；⌘R 刷新，开机自启走 SMAppService。":["Four tabs — done / pending / ignored / all; search by comment, screenshot text, AI conclusion or #id; per item you can copy, ignore, delete, retry or restore, and multi-select works too; ⌘R refreshes, launch at login uses SMAppService.","完了・待機・無視・すべての 4 タブ。コメント・スクショ文字・AI 結論・#id で検索でき、項目ごとにコピー・無視・削除・再試行・復元、複数選択も可能。⌘R で更新、ログイン時の起動は SMAppService。"],"01 · 从截屏到提交":["01 · From screenshot to submit","01 · 撮影から送信まで"],"截屏、标注、写一句，提交就这几步；项目必须选一个——系统层面的问题可以直接选「macOS」。":["Screenshot, annotate, say one line, submit — that is all. A project is required; system-level issues can just pick “macOS”.","撮る、印を付ける、一言書く、送る——それだけ。プロジェクトは必須で、システム全体の問題は「macOS」を選べる。"],"四步搞定":["Four steps","4 ステップ"],"截屏、标注、写一句。":["Screenshot, mark, say a line.","撮って、印を付けて、一言。"],"⌥⌘Q 冻结屏幕 → 框选 → 标注 → ⌘↵ 提交。":["⌥⌘Q freeze → select → annotate → ⌘↵ submit.","⌥⌘Q で凍結 → 範囲選択 → 注釈 → ⌘↵ で送信。"],"ke_mark_watch.py 由 launchd 拉起（WatchPaths + 300 秒轮询），发现新反馈就认领。":["ke_mark_watch.py is started by launchd (WatchPaths + a 300-second poll) and claims new feedback as it appears.","ke_mark_watch.py は launchd（WatchPaths＋300 秒ポーリング）が起動し、新しいフィードバックを見つけて引き受ける。"],"交给豆包 CLI 处理：改代码、跑检查，回来写回三件事——AI 结论、状态（done / pending / release）、要不要重新打包。":["It hands the item to the Doubao CLI: change the code, run the checks, then write back three things — the AI conclusion, the state (done / pending / release) and whether a repackage is needed.","豆包 CLI に渡してコードを直し・チェックを走らせ、AI 結論・状態（done / pending / release）・再パッケージの要否の 3 つを書き戻す。"],"要打包的走 package_pending：check.sh 跑测试 → build.sh 重打包并重启 → /api/health 验活 → 标已完成。":["Items needing a rebuild go through package_pending: check.sh for tests → build.sh to repackage and restart → /api/health to confirm it is alive → mark done.","再パッケージが必要なものは package_pending へ：check.sh でテスト → build.sh で再パッケージと再起動 → /api/health で生存確認 → 完了に。"],"想手动推一把：ke-mark list 看队列，ke-mark retry 再试一次，ke-mark ignore / restore 改状态，ke-mark --capture 直接开截屏。":["Want to push it by hand: ke-mark list to see the queue, ke-mark retry to try again, ke-mark ignore / restore to change state, ke-mark --capture to open the capture overlay directly.","手で動かしたいとき：ke-mark list でキュー、ke-mark retry で再試行、ke-mark ignore / restore で状態変更、ke-mark --capture で撮影を直接起動。"],"AI 结论卡":["AI conclusion card","AI 結論カード"],"改了什么、根因是什么，都写在卡里。":["What changed and why — all on the card.","何を直し、根因は何か——すべてカードに。"],"每条已完成反馈下面是一张绿色结论卡：改了什么、根因、怎么验证，一句话写清；失败或需要你确认的会停在「需你处理」（紫），不会假装完成。":["Every done item carries a green conclusion card: what changed, the root cause, how it was verified — in one line. Failures or items needing your call stop at “needs you” (purple) instead of pretending to be done.","完了した各項目の下に緑の結論カード：何を直したか、根因、検証方法を一文で。失敗や確認が必要なものは「要対応」（紫）で止まり、完了したふりをしない。"],"待打包 / 需你处理":["To package / needs you","パッケージ待ち／要対応"],"两种要你留意的状态。":["Two states worth your attention.","気に留めてほしい 2 つの状態。"],"「待打包」（青）：AI 改完了，等一条命令重新打包并重启。「需你处理」（紫）：AI 判断需要你确认或授权。其余时间它都在自己跑。":["“To package” (teal): the AI finished, waiting for the repackage-and-restart command. “Needs you” (purple): the AI decided it needs your confirmation or authorization. The rest of the time it runs on its own.","「パッケージ待ち」（ティール）：AI は完了し、再パッケージと再起動のコマンド待ち。「要対応」（紫）：AI があなたの確認や承認を必要と判断した。それ以外は自分で走り続ける。"],"02 · 守护与自动处理":["02 · Watcher and automation","02 · 監視と自動処理"],"一个 launchd 守护跑 ke_mark_watch.py：发现新反馈就交给豆包 CLI，改完把结论写回卡片；要重新打包的，走 check.sh → build.sh → 重启 → /api/health 验活。":["A launchd watcher runs ke_mark_watch.py: new feedback goes to the Doubao CLI, the conclusion goes back onto the card; rebuilds go check.sh → build.sh → restart → /api/health.","launchd の監視で ke_mark_watch.py を実行：新しいフィードバックを豆包 CLI に渡し、結論をカードに書き戻す。再パッケージは check.sh → build.sh → 再起動 → /api/health。"],"守护链路":["Watcher chain","監視チェーン"],"launchd WatchPaths + 300 秒轮询 · 认领 · 处理 · 写回 · 打包":["launchd WatchPaths + 300-second poll · claim · process · write back · package","launchd WatchPaths＋300 秒ポーリング · 引き受け · 処理 · 書き戻し · パッケージ"],"⌥⌘Q 提交":["⌥⌘Q submit","⌥⌘Q 送信"],"豆包 CLI":["Doubao CLI","豆包 CLI"],"入口":["Input","入口"],"框选 + 评论，截图落盘":["Selection + comment, screenshot saved","範囲選択＋コメント、スクショ保存"],"守护":["Watcher","監視"],"WatchPaths 即时 + 300 秒轮询":["WatchPaths instant + 300 s poll","WatchPaths 即時＋300 秒ポーリング"],"处理":["Process","処理"],"读反馈、改代码、跑检查":["read feedback, change code, run checks","フィードバックを読み、コードを直し、チェック"],"落盘":["Record","記録"],"状态、结论、项目、时间":["state, conclusion, project, time","状態、結論、プロジェクト、時刻"],"打包":["Package","パッケージ"],"check.sh → build.sh → 重启":["check.sh → build.sh → restart","check.sh → build.sh → 再起動"],"验活":["Health","生存確認"],"服务起来才算完成":["done only once the service is up","サービスが起動して初めて完了"],"菜单栏 App，LSUIElement":["Menu-bar app, LSUIElement","メニューバー App、LSUIElement"],"常驻菜单栏、不进 Dock：标题一行写着「按 ⌥⌘Q 框选界面反馈」，弹窗里看最近 AI 处理、打开管理页、切开机自启、退出；菜单栏图标上挂待办角标。":["Lives in the menu bar, not the Dock: the header says “press ⌥⌘Q to select feedback”; the popover shows recent AI items, opens the manager, toggles launch at login and quits; the menu-bar icon carries the pending badge.","メニューバーに常駐し Dock には出ない：見出しは「⌥⌘Q でフィードバックを選択」、ポップオーバーで直近の AI 処理を確認し、管理を開き、ログイン時起動を切り替え、終了。アイコンには待機バッジ。"],"23 个 Swift 文件，4,379 行":["23 Swift files, 4,379 lines","23 の Swift ファイル、4,379 行"],"SwiftUI + Swift 6：截屏冻结与框选、标注工具、评论输入、状态机、管理窗口、守护脚本各管一段，界面很薄、逻辑都在状态里。":["SwiftUI + Swift 6: screen freeze and selection, annotation tools, comment input, the state machine, the manager window and the watcher script each own one piece; the UI is thin, logic lives in the state.","SwiftUI＋Swift 6：画面の凍結と範囲選択、注釈ツール、コメント入力、状態機械、管理ウィンドウ、監視スクリプトが各自 1 区画を担当。UI は薄く、ロジックは状態に。"],"一条命令管状态":["State in one command","状態は 1 コマンド"],"ke-mark list / complete / ignore / restore / retry / --capture：管理窗口里能点的，命令行也能点，脚本和人看到的是同一份 feedback.json。":["ke-mark list / complete / ignore / restore / retry / --capture: everything clickable in the manager window is also a command; scripts and humans read the same feedback.json.","ke-mark list / complete / ignore / restore / retry / --capture：管理ウィンドウで押せるものはコマンドでも押せる。スクリプトと人は同じ feedback.json を見る。"],"可重建，可重装":["Rebuildable, reinstallable","再ビルド・再インストール可能"],"check.sh 跑测试、build.sh 重打包并重启，固定证书签名，重装不掉授权；守护走 launchd，开机自启用 SMAppService 注册。":["check.sh runs tests, build.sh repackages and restarts, a fixed certificate means reinstall keeps permissions; the watcher runs via launchd and launch at login registers through SMAppService.","check.sh でテスト、build.sh で再パッケージと再起動。固定証明書で再インストールしても権限が落ちない。監視は launchd、ログイン時起動は SMAppService。"],"截图与记录都落在本机":["Screenshots and records stay local","スクショと記録はすべてローカル"],"~/Library/Application Support/KeMark/：images/ 放 PNG 截图，feedback.json 存记录（状态、项目、评论、AI 结论），不经过任何云端。":["~/Library/Application Support/KeMark/: images/ holds PNG screenshots, feedback.json holds the records (state, project, comment, AI conclusion) — nothing goes through the cloud.","~/Library/Application Support/KeMark/：images/ に PNG スクショ、feedback.json に記録（状態・プロジェクト・コメント・AI 結論）。クラウドは経由しない。"],"AI 结论是写在卡片上的":["The conclusion is on the card","結論はカードに書かれる"],"AI 改完必须写结论（改了什么、根因、验证），写不出结论的不算完成；「需你处理」会明确标紫，不会悄悄当完成。":["After changing code the AI must write a conclusion — what changed, the root cause, the verification; no conclusion means not done. “Needs you” is clearly purple, never quietly marked done.","AI は修正後に結論（何を直したか・根因・検証）を必ず書く。書けなければ完了ではない。「要対応」ははっきり紫で示され、こっそり完了にされない。"],"03 · 工程实现":["03 · Engineering","03 · 実装"],"Ke Mark 不是「截图工具 + 脚本」：冻结截屏、标注、状态机、管理窗口、守护链路都是自己写的；守护进程与 App 之间靠 feedback.json 与状态文件说话。":["Ke Mark is not “a screenshot tool plus a script”: freeze-capture, annotation, state machine, manager window and the watcher chain are all written here; the watcher and the app talk through feedback.json and state files.","Ke Mark は「撮影ツール＋スクリプト」ではない。画面の凍結、注釈、状態機械、管理ウィンドウ、監視チェーンはすべて自前。監視と App は feedback.json と状態ファイルで会話する。"],"23 个 Swift 文件 · 4,379 行 · 6 种状态 · 3 种标注 · launchd WatchPaths + 300 秒 · 固定证书签名 · 菜单栏 LSUIElement":["23 Swift files · 4,379 lines · 6 states · 3 annotation tools · launchd WatchPaths + 300 s · fixed certificate · menu-bar LSUIElement","23 Swift ファイル · 4,379 行 · 6 状態 · 3 注釈ツール · launchd WatchPaths＋300 秒 · 固定証明書 · メニューバー LSUIElement"],"框选截屏":["Box capture","範囲撮影"],"冻结全屏，框选要反馈的区域":["Freeze the screen, select the area to report","画面を凍結し、報告する範囲を選択"],"标注工具":["Annotation tools","注釈ツール"],"矩形 / 箭头 / 文字":["Rectangle / arrow / text","矩形・矢印・テキスト"],"提交反馈":["Submit","送信"],"截图存 PNG + 写 feedback.json + Markdown 进剪贴板":["Save PNG + write feedback.json + Markdown to clipboard","PNG 保存＋feedback.json 書き込み＋Markdown をクリップボードへ"],"管理窗口":["Manager window","管理ウィンドウ"],"已完成 / 待办 / 已忽略 / 全部 + 搜索 + 多选 + 复制 / 忽略 / 删除 / 再试一次 / 恢复":["Done / pending / ignored / all + search + multi-select + copy / ignore / delete / retry / restore","完了・待機・無視・すべて＋検索＋複数選択＋コピー・無視・削除・再試行・復元"],"刷新":["Refresh","更新"],"重读反馈列表（管理窗口打开时）":["Re-read the feedback list while the manager is open","管理ウィンドウ表示中にフィードバック一覧を再読込"],"命令行":["CLI","コマンドライン"],"ke-mark list / complete / ignore / restore / retry / --capture":["ke-mark list / complete / ignore / restore / retry / --capture","ke-mark list / complete / ignore / restore / retry / --capture"],"开机自启":["Launch at login","ログイン時起動"],"菜单栏弹窗里的开关，走 SMAppService":["Switch in the menu-bar popover, via SMAppService","メニューバーのポップオーバー内スイッチ、SMAppService 経由"],"23 个":["23","23 個"],"源文件、4,379 行 Swift":["source files, 4,379 lines of Swift","ソースファイル、4,379 行 Swift"],"6 种":["6","6 種"],"反馈状态：待处理到已完成":["feedback states from pending to done","フィードバック状態：待機から完了"],"3 种":["3","3 種"],"标注：矩形 / 箭头 / 文字":["tools: rectangle / arrow / text","ツール：矩形・矢印・テキスト"],"42 条":["42","42 件"],"已完成反馈（截至 2027-01）":["done feedback items (as of 2027-01)","完了フィードバック（2027-01 時点）"],"300 秒":["300 s","300 秒"],"守护轮询间隔，另有 WatchPaths 即时触发":["watcher poll interval, plus WatchPaths instant trigger","監視ポーリング間隔、WatchPaths で即時起動も"],"1 个":["1","1 個"],"全局热键：⌥⌘Q":["global hotkey: ⌥⌘Q","グローバルホットキー：⌥⌘Q"],"04 · 规格":["04 · Specs","04 · 仕様"],"全局只占一个热键 ⌥⌘Q；管理窗口里的操作都有对应的命令行；⌘R 刷新当前页面。":["Only one global hotkey, ⌥⌘Q; every manager action has a CLI twin; ⌘R refreshes the current page.","グローバルホットキーは ⌥⌘Q の 1 つだけ。管理ウィンドウの操作には CLI の対がある。⌘R で現在のページを更新。"],"入口 / 模块":["Entry / module","入口・モジュール"],"快捷键":["Shortcut","ショートカット"],"它做什么":["What it does","できること"],"回到顶部 ↑":["Back to top ↑","トップへ戻る ↑"],"从截屏到提交":["From screenshot to submit","撮影から送信まで"],"守护与自动处理":["Watcher & automation","監視と自動処理"],"工程实现":["Engineering","実装"],"规格":["Specs","仕様"]},"rich":[["macOS 原生 · 菜单栏 App · SwiftUI · Swift 6","<i></i>Native macOS · Menu bar app · SwiftUI · Swift 6","<i></i>macOS ネイティブ · メニューバー App · SwiftUI · Swift 6"],["截个图、圈一下、说一句，AI 自己把它改完。","Screenshot, circle it, say a word —<br><em>the AI fixes it on its own.</em>","スクショを撮って、囲んで、一言。<br><em>AI が自分で直す。</em>"],["管理窗口 · 已完成 42 条，待办 / 已忽略 / 全部切页，搜索按评论、截图文字、AI 结论或 #id 找","<b>Manager window</b> · 42 done items, switch between pending / ignored / all, search by comment, screenshot text, AI conclusion or #id","<b>管理ウィンドウ</b> · 完了 42 件、待機・無視・すべてを切替、コメント・スクショ文字・AI 結論・#id で検索"],["数据来自本机 ke-mark 仓库（2027-01）：23 个 Swift 文件 / 4,379 行 · LSUIElement 菜单栏 App · launchd + WatchPaths","Data from the local ke-mark repo (2027-01): <code>23 Swift files / 4,379 lines</code> · <code>LSUIElement menu-bar app</code> · <code>launchd + WatchPaths</code>","データは本機の ke-mark リポジトリより（2027-01）：<code>23 Swift ファイル / 4,379 行</code> · <code>LSUIElement メニューバー App</code> · <code>launchd + WatchPaths</code>"],["按下 ⌥⌘Q，把问题圈出来。","Press ⌥⌘Q,<br>circle the problem.","⌥⌘Q を押して、<br>問題を囲む。"],["提交完就不用管，AI 自己认领。","Submit and forget —<br>the AI picks it up.","送ったらあとは放置、<br>AI が自分で引き受ける。"],["交给守护进程，你只负责说问题。","Leave it to the watcher —<br>you just report the problem.","監視に任せて、<br>あなたは問題を言うだけ。"],["住在菜单栏里，干活不含糊。","Lives in the menu bar,<br>does the job properly.","メニューバーに住んで、<br>仕事はきっちり。"],["一个热键，一个窗口，一张表看完。","One hotkey, one window —<br>the whole thing in one table.","1 つのホットキー、1 つのウィンドウ、<br>1 つの表で。"],["本页界面截图来自本机运行的 Ke Mark，未做视觉合成或重绘。界面里的数字是截图当时的真实状态。","Screenshots on this page are from Ke Mark running on this Mac, no synthesis or redrawing.<br>Numbers in the UI reflect the actual state at capture time.","このページのスクリーンショットは本機で動く Ke Mark のもので、合成や描き直しはしていない。<br>画面内の数値は撮影時点の実際の状態。"],["截屏、圈一下、说一句，剩下的交给 AI。由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。","Screenshot, circle it, say a word — the rest is up to the AI.<br>Requested, judged and directed by Lianwei Ke; code and docs generated by AI.","スクショを撮って、囲んで、一言——あとは AI に。<br>要望・判断・指示は柯聯威、コードと技術文書は AI が生成。"],["SwiftUI · Swift 6 · macOS · launchd · LSUIElement · 菜单栏 App© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Mark","SwiftUI · Swift 6 · macOS · launchd · LSUIElement · menu-bar app<br>© 2026 Lianwei Ke · screenshots from Ke Mark running on this Mac","SwiftUI · Swift 6 · macOS · launchd · LSUIElement · メニューバー App<br>© 2026 柯聯威 · スクリーンショットは本機で動く Ke Mark より"]],"attrs":{"站点导航":["Site navigation","サイトナビゲーション"],"Ke Mark — 截屏框选写一句，AI 自动改":["Ke Mark — screenshot, mark it, say a word, AI fixes it","Ke Mark — スクショを囲んで一言、AI が直す"],"Ke Mark 是常驻 macOS 菜单栏的界面反馈工具：⌥⌘Q 冻结屏幕框选，画矩形、箭头、写文字，写一句评论，⌘↵ 提交；launchd 守护把反馈交给豆包 CLI，AI 改完把结论写回卡片。23 个 Swift 文件、4,379 行，6 种状态，管理窗口 ⌘O。":["Ke Mark is a visual feedback tool that lives in the macOS menu bar: ⌥⌘Q freezes the screen for a box selection, draw rectangles, arrows or text, add one comment line, hit ⌘↵ to submit. A launchd watcher hands the feedback to the Doubao CLI, and the AI writes its conclusion back to the card. 23 Swift files, 4,379 lines, 6 states, manager window on ⌘O.","Ke Mark は macOS メニューバーに常駐するビジュアルフィードバックツール。⌥⌘Q で画面を凍結して範囲選択し、矩形・矢印・テキストで印を付け、コメントを一言書いて ⌘↵ で送信。launchd の監視が豆包 CLI に渡し、AI が結果をカードに書き戻す。23 の Swift ファイル、4,379 行、6 状態、管理ウィンドウは ⌘O。"],"菜单栏视觉反馈 · ⌥⌘Q 框选 · 6 种状态 · 管理窗口 · 23 个 Swift 文件、4,379 行":["Menu-bar visual feedback · ⌥⌘Q selection · 6 states · manager window · 23 Swift files, 4,379 lines","メニューバーのビジュアルフィードバック · ⌥⌘Q 範囲選択 · 6 状態 · 管理ウィンドウ · 23 Swift ファイル、4,379 行"],"管理窗口 · 已完成 42 条，四个标签页 + 搜索框，每条带 AI 结论卡":["Manager window · 42 done items, four tabs and a search box, each item with its AI conclusion card","管理ウィンドウ · 完了 42 件、4 つのタブと検索ボックス、各項目に AI 結論カード"],"放大查看 Ke Mark 管理窗口截图":["Enlarge the Ke Mark manager window screenshot","Ke Mark の管理ウィンドウのスクリーンショットを拡大表示"],"Ke Mark 管理窗口：顶部标题与「0 待办 / 42 已完成」胶囊，下方已完成 / 待办 / 已忽略 / 全部四个标签页与搜索框；列表里 #47、#46 两条已完成反馈，各带截图缩略图、评论、项目名、时间、绿色 AI 结论卡与复制 / 删除按钮，右下角提示 ⌘R 刷新":["Ke Mark manager window: title and “0 pending / 42 done” pills on top, then the Done / Pending / Ignored / All tabs and a search box; two done items #47 and #46 each with a screenshot thumbnail, comment, project name, time, a green AI conclusion card and copy / delete buttons; ⌘R refresh at the bottom right","Ke Mark の管理ウィンドウ：上部にタイトルと「0 待機 / 42 完了」ピル、その下に完了・待機・無視・すべての 4 タブと検索ボックス。リストには #47 と #46 の完了項目があり、スクショのサムネイル、コメント、プロジェクト名、時刻、緑の AI 結論カード、コピー・削除ボタンを備え、右下に ⌘R 更新のヒント"],"Ke Mark 应用图标":["Ke Mark app icon","Ke Mark アプリアイコン"],"菜单栏弹窗 · 全部完成时的样子：最近 AI 处理两条、打开管理页、开机自启与退出":["Menu-bar popover · when everything is done: the latest two AI items, open manager, launch at login and quit","メニューバーのポップオーバー · すべて完了時の姿：直近の AI 処理 2 件、管理ページを開く、ログイン時起動、終了"],"放大查看 Ke Mark 菜单栏弹窗截图":["Enlarge the Ke Mark menu-bar popover screenshot","Ke Mark のメニューバーポップオーバーのスクリーンショットを拡大表示"],"Ke Mark 菜单栏弹窗：标题 Ke Mark 与「按 ⌥⌘Q 框选界面反馈」，右上角「全部完成」徽标；下方卡片写「没有未完成的反馈」，再往下是最近 AI 处理的两条（#43 ke-browser 已完成、#42 ke-hub 已完成，各带 AI 结论摘要），底部是打开管理页、开机自启开关、退出 Ke Mark 与 ⌥⌘Q 截图提示":["Ke Mark menu-bar popover: the title Ke Mark and “press ⌥⌘Q to select feedback”, an “All done” badge at top right; a card saying “no unfinished feedback”; then the latest two AI items (#43 ke-browser done, #42 ke-hub done, each with a conclusion summary); at the bottom open manager, a launch-at-login switch, quit and the ⌥⌘Q hint","Ke Mark のメニューバーポップオーバー：タイトル Ke Mark と「⌥⌘Q でフィードバックを選択」、右上に「すべて完了」バッジ。カードに「未完了のフィードバックなし」、その下に直近の AI 処理 2 件（#43 ke-browser 完了、#42 ke-hub 完了、結論の要約付き）、最下部に管理ページを開く・ログイン時起動スイッチ・終了・⌥⌘Q のヒント"],"Ke Mark 自动处理链路示意":["Ke Mark automation chain diagram","Ke Mark 自動処理チェーンの図"],"Ke Mark 图标":["Ke Mark icon","Ke Mark アイコン"],"查看大图":["View larger image","拡大表示"],"关闭大图":["Close larger image","拡大表示を閉じる"],"返回 Ke Hub 首页":["Back to Ke Hub home","Ke Hub ホームへ戻る"],"Ke Hub 图标":["Ke Hub icon","Ke Hub アイコン"],"打开导航菜单":["Open navigation menu","ナビゲーションメニューを開く"],"本页目录":["On this page","このページの目次"]}};
+(function(){
+  var css = '.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(0,0,0,.055);flex-shrink:0;line-height:1}' +
+  '.lang-switch button{appearance:none;-webkit-appearance:none;border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;color:rgba(0,0,0,.55);font-size:11px;font-weight:600;line-height:1;padding:4px 7px;border-radius:999px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}' +
+  '.lang-switch button:hover{color:#1d1d1f}' +
+  '.lang-switch button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 2px rgba(0,0,0,.14)}' +
+  '.lang-switch .lang-flag{display:inline-flex;width:15px;height:10px;border-radius:2px;overflow:hidden;flex-shrink:0;line-height:0;box-shadow:0 0 0 .5px rgba(0,0,0,.18)}' +
+  '.lang-switch .lang-flag svg{width:100%;height:100%;display:block}' +
+  '.nav-menu>.lang-switch{margin-left:2px}' +
+  'html[data-ke-lang="en"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="ja"] .nav-links{gap:14px}' +
+  'html[data-ke-lang="en"] .nav-inner,html[data-ke-lang="ja"] .nav-inner{max-width:1300px}' +
+  '@media(max-width:1300px){html[data-ke-lang="en"] .nav-links a[href^="#"],html[data-ke-lang="ja"] .nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:1080px){.nav-links a[href^="#"]{display:none}}' +
+  '@media(max-width:820px){.nav.open .lang-switch{align-self:flex-start;margin-top:2px}}' +
+  '@media(max-width:520px){.lang-switch{padding:2px;gap:0}.lang-switch button{padding:4px 5px;font-size:10.5px;gap:3px}.lang-switch .lang-flag{width:13.5px;height:9px}}';
+  var st=document.createElement('style'); st.id='ke-lang-style'; st.textContent=css; document.head.appendChild(st);
+})();
+(function(){
+  var L = window.__KE_LANG || 'zh';
+  var IDX = L === 'en' ? 0 : 1;
+  var D = window.KE_I18N || {leaf:{}, rich:[], attrs:{}};
+  var DYN = null;
+  if (window.KE_DYN && L !== 'zh') {
+    DYN = Object.create(null);
+    for (var dk in window.KE_DYN) {
+      if (Object.prototype.hasOwnProperty.call(window.KE_DYN, dk) && window.KE_DYN[dk]) DYN[dk] = window.KE_DYN[dk][IDX];
+    }
+  }
+  var leafMap = null, attrMap = null, richMap = null;
+
+  function has(o, k){ return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function nrm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  (function build(){
+    if (L === 'zh') return;
+    leafMap = Object.create(null);
+    for (var k in D.leaf) if (has(D.leaf, k)) leafMap[k] = D.leaf[k][IDX];
+    attrMap = Object.create(null);
+    for (var k2 in D.attrs) if (has(D.attrs, k2)) attrMap[k2] = D.attrs[k2][IDX];
+    richMap = Object.create(null);
+    (D.rich || []).forEach(function(r){ richMap[r[0]] = r[IDX + 1]; });
+  })();
+
+  window.KE_S = function(s){ return (DYN && has(DYN, s)) ? DYN[s] : s; };
+
+  window.KE_time = function(d){
+    var pad = function(n){ return String(n).padStart(2, '0'); };
+    var hh = pad(d.getHours()), mm = pad(d.getMinutes());
+    if (L === 'en') {
+      var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+      var me = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+      return we + ' ' + me + ' ' + d.getDate() + ' ' + hh + ':' + mm;
+    }
+    if (L === 'ja') {
+      var wj = ['日','月','火','水','木','金','土'][d.getDay()];
+      return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + wj + '）' + hh + ':' + mm;
+    }
+    return null;
+  };
+
+  function appName(name){
+    if (DYN && has(DYN, name)) return DYN[name];
+    if (leafMap && has(leafMap, name)) return leafMap[name];
+    return name;
+  }
+
+  function patTranslate(s){
+    var m;
+    if (L === 'en') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' items');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 of ' + m[1] + ' selected';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'Permanently delete all ' + m[1] + ' items in the Trash?';
+      if (s.indexOf('已复制：') === 0) return 'Copied: ' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return 'Hide ' + appName(s.slice(3));
+      if (s.indexOf('退出 ') === 0) return 'Quit ' + appName(s.slice(3));
+      m = s.match(/^已打开「(.*)」$/); if (m) return 'Opened “' + m[1] + '”';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: app not found "' + m[1] + '". Available: ' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var ze = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  type help for available commands'); return ze !== s ? ze : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var we = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return we['日一二三四五六'.indexOf(m[3])] + ' ' + mo[parseInt(m[1], 10) - 1] + ' ' + parseInt(m[2], 10) + ', ' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · Deleted');
+      if (s.indexOf('旧笔记 · ') === 0) return 'Old note · ' + s.slice(6);
+      return null;
+    }
+    if (L === 'ja') {
+      if (/^\d+ 项$/.test(s)) return s.replace(' 项', ' 項目');
+      m = s.match(/^已选择 1 项，共 (\d+) 项$/); if (m) return '1 / ' + m[1] + ' 項目を選択中';
+      m = s.match(/^确定要永久删除废纸篓中的 (\d+) 项吗？$/); if (m) return 'ゴミ箱内の ' + m[1] + ' 項目を完全に削除しますか？';
+      if (s.indexOf('已复制：') === 0) return 'コピーしました：' + s.slice(4);
+      if (s.indexOf('隐藏 ') === 0) return appName(s.slice(3)) + 'を隠す';
+      if (s.indexOf('退出 ') === 0) return appName(s.slice(3)) + 'を終了';
+      m = s.match(/^已打开「(.*)」$/); if (m) return '「' + m[1] + '」を開きました';
+      m = s.match(/^open: 找不到应用 "(.*)"，可用：(.*)$/); if (m) return 'open: アプリ「' + m[1] + '」が見つかりません。利用可能：' + m[2];
+      if (s.indexOf('zsh: command not found: ') === 0) { var zj = s.replace(/\s*→\s*输入 help 查看可用命令/, '  →  help で利用可能なコマンドを表示'); return zj !== s ? zj : null; }
+      m = s.match(/^(\d+)月(\d+)日 周([一二三四五六日]) (\d\d:\d\d)$/);
+      if (m) {
+        var wj = ['日','月','火','水','木','金','土'];
+        return parseInt(m[1], 10) + '月' + parseInt(m[2], 10) + '日（' + wj['日一二三四五六'.indexOf(m[3])] + '）' + m[4];
+      }
+      if (/ · 已删除$/.test(s)) return s.replace(/ · 已删除$/, ' · 削除済み');
+      if (s.indexOf('旧笔记 · ') === 0) return '旧ノート · ' + s.slice(6);
+      return null;
+    }
+    return null;
+  }
+
+  function coreTranslate(raw){
+    if (!raw) return null;
+    if (DYN && has(DYN, raw)) return DYN[raw];
+    var key = raw.replace(/\s+/g, ' ').trim();
+    if (leafMap && has(leafMap, key)) return leafMap[key];
+    if (DYN && has(DYN, key)) return DYN[key];
+    if (DYN) { var p = patTranslate(key); if (p != null) return p; }
+    return null;
+  }
+
+  function translateText(node){
+    if (L === 'zh') return;
+    var v = node.nodeValue;
+    if (!v || !/\S/.test(v)) return;
+    if (DYN && has(DYN, v)) { var full = DYN[v]; if (full != null && full !== v) node.nodeValue = full; return; }
+    var m = v.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m) return;
+    var core = m[2];
+    if (!core) return;
+    var hit = coreTranslate(core);
+    if (hit != null) {
+      var nv = m[1] + String(hit) + m[3];
+      if (nv !== v) node.nodeValue = nv;
+    }
+  }
+
+  var ATTRS = ['alt', 'aria-label', 'title', 'placeholder', 'data-caption'];
+  function translateAttr(el, name){
+    if (L === 'zh' || !el || !el.getAttribute) return;
+    var v = el.getAttribute(name);
+    if (!v || !/\S/.test(v)) return;
+    var key = nrm(v);
+    var t = null;
+    if (attrMap && has(attrMap, key)) t = attrMap[key];
+    if (t == null && DYN) {
+      if (has(DYN, v)) t = DYN[v];
+      else if (has(DYN, key)) t = DYN[key];
+      else t = patTranslate(key);
+    }
+    if (t != null && t !== v) el.setAttribute(name, t);
+  }
+
+  var INLINE = {B:1, STRONG:1, EM:1, I:1, CODE:1, BR:1, SMALL:1, SUP:1, SUB:1, U:1};
+  var SKIP = {SCRIPT:1, STYLE:1, NOSCRIPT:1, TEMPLATE:1, SVG:1, CANVAS:1, TEXTAREA:1};
+  function skipEl(el){
+    var tag = String(el.tagName || '').toUpperCase();
+    if (SKIP[tag]) return true;
+    if (el.id === 'ke-lang-switch' || el.hasAttribute('data-noi18n')) return true;
+    if (el.closest && el.closest('#ke-lang-switch,[data-noi18n]')) return true;
+    return false;
+  }
+
+  function applyElement(el){
+    if (!el || el.nodeType !== 1 || skipEl(el)) return;
+    if (attrMap || DYN) {
+      for (var i = 0; i < ATTRS.length; i++) translateAttr(el, ATTRS[i]);
+    }
+    var kids = el.children;
+    if (richMap && kids.length) {
+      var allInline = true;
+      for (var j = 0; j < kids.length; j++) { if (!INLINE[kids[j].tagName]) { allInline = false; break; } }
+      if (allInline) {
+        var rk = nrm(el.textContent);
+        if (has(richMap, rk)) { el.innerHTML = richMap[rk]; return; }
+      }
+    }
+    if (leafMap && kids.length) {
+      var onlyBr = true;
+      for (var b = 0; b < kids.length; b++) { if (kids[b].tagName !== 'BR') { onlyBr = false; break; } }
+      if (onlyBr) {
+        var lk = nrm(el.textContent);
+        if (has(leafMap, lk)) { el.textContent = leafMap[lk]; return; }
+      }
+    }
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 1) applyElement(n);
+      else if (n.nodeType === 3) translateText(n);
+    }
+  }
+
+  function translateMeta(){
+    var tt = document.title || '';
+    var tk = nrm(tt);
+    if (attrMap && has(attrMap, tk)) document.title = attrMap[tk];
+    var metas = document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]');
+    for (var i = 0; i < metas.length; i++) translateAttr(metas[i], 'content');
+  }
+
+  var KE_FLAGS = {
+    cn: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#ee1c25"/><g fill="#ffde00"><polygon points="5,2 5.67,4.07 7.85,4.07 6.09,5.35 6.76,7.43 5,6.15 3.24,7.43 3.91,5.35 2.15,4.07 4.33,4.07"/><polygon points="9.14,2.51 9.62,1.97 9.25,1.34 9.91,1.63 10.39,1.08 10.33,1.8 11,2.09 10.29,2.25 10.22,2.97 9.85,2.35"/><polygon points="11.01,4.14 11.66,3.82 11.56,3.1 12.07,3.62 12.72,3.3 12.38,3.95 12.88,4.47 12.17,4.34 11.83,4.99 11.73,4.27"/><polygon points="11.04,6.73 11.76,6.7 11.96,6 12.21,6.68 12.94,6.66 12.37,7.1 12.62,7.79 12.01,7.38 11.44,7.83 11.64,7.13"/><polygon points="9.22,8.38 9.9,8.63 10.35,8.06 10.32,8.79 11,9.05 10.3,9.24 10.26,9.96 9.87,9.36 9.16,9.55 9.62,8.98"/></g></svg>',
+    gb: '<svg viewBox="0 0 60 30"><clipPath id="ke-gb-s"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="ke-gb-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#ke-gb-s)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#ke-gb-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
+    jp: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>'
+  };
+
+  function setupSwitcher(){
+    if (document.getElementById('ke-lang-switch')) return;
+    var el = document.createElement('div');
+    el.id = 'ke-lang-switch'; el.className = 'lang-switch';
+    el.setAttribute('data-noi18n', ''); el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Language');
+    var opts = [['zh', '中', '简体中文', 'cn'], ['en', 'EN', 'English', 'gb'], ['ja', '日', '日本語', 'jp']];
+    opts.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-lang', o[0]); b.title = o[2];
+      var fl = document.createElement('span');
+      fl.className = 'lang-flag'; fl.setAttribute('aria-hidden', 'true'); fl.innerHTML = KE_FLAGS[o[3]] || '';
+      b.appendChild(fl); b.appendChild(document.createTextNode(o[1]));
+      if (o[0] === L) b.className = 'on';
+      b.addEventListener('click', function(){ setLang(o[0]); });
+      el.appendChild(b);
+    });
+    var mr = document.querySelector('.menu-right');
+    if (mr) { mr.insertBefore(el, mr.firstChild); el.classList.add('lang-switch-bar'); return; }
+    var nl = document.getElementById('navLinks');
+    if (nl && nl.parentNode) { nl.parentNode.insertBefore(el, nl.nextSibling); return; }
+    if (document.body) document.body.insertBefore(el, document.body.firstChild);
+  }
+
+  function setLang(lang){
+    if (lang === L) return;
+    try { localStorage.setItem('ke-lang', lang); } catch(e){}
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', lang);
+      location.href = u.toString();
+    } catch(e) {
+      location.href = '?lang=' + encodeURIComponent(lang);
+    }
+  }
+
+  var obs = null;
+  function applyNode(n){
+    if (!n) return;
+    if (n.nodeType === 1) applyElement(n);
+    else if (n.nodeType === 3) translateText(n);
+  }
+  function startObserver(){
+    if (L === 'zh' || obs || !window.MutationObserver || !document.documentElement) return;
+    obs = new MutationObserver(function(muts){
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var a = 0; a < m.addedNodes.length; a++) applyNode(m.addedNodes[a]);
+        } else if (m.type === 'characterData') {
+          translateText(m.target);
+        } else if (m.type === 'attributes') {
+          translateAttr(m.target, m.attributeName);
+        }
+      }
+    });
+    obs.observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['alt','title','aria-label','placeholder','data-caption']});
+  }
+
+  function ready(){
+    if (L !== 'zh') {
+      translateMeta();
+      if (document.body) applyElement(document.body);
+    }
+    setupSwitcher();
+    if (window.KE_DYNAMIC) startObserver();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+  else ready();
+})();
+</script>
+<!-- ke-i18n:end -->
+</head>
+<body>
+
+<!-- ============================================================
+     导航
+     ============================================================ -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html" aria-label="返回 Ke Hub 首页">
+      <img src="assets/icon.webp" width="21" height="21" alt="Ke Hub 图标">
+      <span>Ke Hub</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="打开导航菜单" aria-expanded="false"><span></span></button>
+    <div class="nav-menu" id="navMenu">
+      <nav class="crumbs" id="siteCrumbs" aria-label="站点导航"><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>首页</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop crumb-pop-wide" role="menu"><div class="crumb-col"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div><div class="crumb-col"><div class="crumb-gt">Skill</div><a class="crumb-item" role="menuitem" href="skills.html#ke-video-edit"><b>视频剪辑</b><small>本地口播视频剪辑流水线</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-lens"><b>视频洞察</b><small>视频总结与六维质量评分</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-video-publish"><b>投稿物料</b><small>B站 + 小红书投稿物料</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-media-crawler-ops"><b>爬虫运维</b><small>配置驱动的 Scrapy 采集</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-macos-desktop-control"><b>桌面操控</b><small>后台操控 macOS 原生 App</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-android-control"><b>安卓操控</b><small>KeAccess + ADB 操控手机平板</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-mijia-automation"><b>米家极客版</b><small>中枢网关规则与变量管理</small></a><a class="crumb-item" role="menuitem" href="skills.html#ke-job-hunt"><b>求职流水线</b><small>扫岗 → 评估 → 简历 → 面试</small></a></div></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn" type="button" aria-haspopup="true" aria-expanded="false"><span>软件</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div><span class="crumb-sep" aria-hidden="true">›</span><div class="crumb"><button class="crumb-btn is-cur" type="button" aria-haspopup="true" aria-expanded="false"><span>Ke Mark</span><svg class="crumb-cv" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 3.4L5 6.6l3.2-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="crumb-pop" role="menu"><div class="crumb-gt">软件</div><a class="crumb-item" role="menuitem" href="index.html"><b>Ke Hub</b><small>一个窗口，装下你和 AI 的全部工作流</small></a><a class="crumb-item" role="menuitem" href="ke-browser.html"><b>Ke Browser</b><small>给自己用的 Mac 极简浏览器</small></a><a class="crumb-item is-cur" role="menuitem" href="ke-mark.html"><b>Ke Mark</b><small>截屏框选写一句，AI 自动改</small></a><a class="crumb-item" role="menuitem" href="ke-rec.html"><b>Ke Rec</b><small>整屏 + 麦克风 + 电脑声音录成 mp4</small></a><a class="crumb-item" role="menuitem" href="ke-vault.html"><b>Ke Vault</b><small>自研密码库：常驻服务 + 手机自动填充</small></a><a class="crumb-item" role="menuitem" href="local-chat.html"><b>本地模型对话</b><small>接上 Ollama，和本机模型聊天干活</small></a></div></div></nav>
+      <nav class="nav-links" id="navLinks" aria-label="本页目录">
+        <a href="#flow">从截屏到提交</a><a href="#auto">守护与自动处理</a><a href="#impl">工程实现</a><a href="#specs">规格</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================================================
+     Hero
+     ============================================================ -->
+<section class="hero">
+  <img class="hero-icon reveal" src="assets/km-icon.webp" width="96" height="96" alt="Ke Mark 应用图标">
+  <div class="hero-eyebrow reveal"><i></i>macOS 原生 · 菜单栏 App · SwiftUI · Swift 6</div>
+  <h1 class="reveal" data-d="1">Ke Mark</h1>
+  <p class="tagline reveal" data-d="2">截个图、圈一下、说一句，<br><em>AI 自己把它改完。</em></p>
+  <p class="sub reveal" data-d="3">一个住在菜单栏里的视觉反馈工具：按 ⌥⌘Q 冻结屏幕框选，用矩形、箭头、文字标出问题，写一句评论，⌘↵ 提交；守护进程把反馈交给豆包 CLI，改完把结论写回卡片。从「待处理」到「已完成」一共六种状态，菜单栏图标上还挂着角标。</p>
+  <div class="hero-cta reveal" data-d="3">
+    <a class="btn" href="#flow">探索全部功能</a>
+    <a class="link-more" href="#specs">查看技术规格 ›</a>
+  </div>
+  <a class="hero-back reveal" data-d="3" href="index.html">← 返回 Ke Hub 首页</a>
+
+  <div class="hero-shot reveal">
+    <div class="glow" aria-hidden="true"></div>
+    <button class="shot" type="button" data-caption="管理窗口 · 已完成 42 条，四个标签页 + 搜索框，每条带 AI 结论卡" aria-label="放大查看 Ke Mark 管理窗口截图">
+      <img src="assets/km-manage.webp" width="1800" height="1319" alt="Ke Mark 管理窗口：顶部标题与「0 待办 / 42 已完成」胶囊，下方已完成 / 待办 / 已忽略 / 全部四个标签页与搜索框；列表里 #47、#46 两条已完成反馈，各带截图缩略图、评论、项目名、时间、绿色 AI 结论卡与复制 / 删除按钮，右下角提示 ⌘R 刷新" fetchpriority="high" decoding="async">
+    </button>
+  </div>
+  <p class="hero-caption"><b>管理窗口</b> · 已完成 42 条，待办 / 已忽略 / 全部切页，搜索按评论、截图文字、AI 结论或 #id 找</p>
+  <div class="scroll-cue" aria-hidden="true">
+    <span>向下滚动</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+<!-- ============================================================
+     数字条
+     ============================================================ -->
+<div class="stats">
+  <div class="stats-grid">
+    <div class="stat reveal"><b><span data-count="23">23</span> / <span data-count="4379">4,379</span></b><span>个源文件 / 行 Swift</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="6">6</span></b><span>种状态：待处理 · AI 处理中 · 待打包 · 需你处理 · 已完成 · 已忽略</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="42">42</span></b><span>条已完成反馈（截至 2027-01）</span></div>
+    <div class="stat reveal"><b><span data-count="3">3</span></b><span>种标注：矩形 / 箭头 / 文字（1 / 2 / 3）</span></div>
+    <div class="stat reveal" data-d="1"><b><span data-count="300">300</span></b><span>秒：守护进程轮询间隔（另有 WatchPaths 即时触发）</span></div>
+    <div class="stat reveal" data-d="2"><b><span data-count="1">1</span></b><span>个全局热键：⌥⌘Q</span></div>
+  </div>
+  <p class="stats-note">数据来自本机 ke-mark 仓库（2027-01）：<code>23 个 Swift 文件 / 4,379 行</code> · <code>LSUIElement 菜单栏 App</code> · <code>launchd + WatchPaths</code></p>
+</div>
+<!-- ============================================================
+     01 · 从截屏到提交（深色）
+     ============================================================ -->
+<section class="sec dark" id="flow">
+  <div class="sec-head">
+    <span class="eyebrow">01 · 从截屏到提交</span>
+    <h2>按下 ⌥⌘Q，<br>把问题圈出来。</h2>
+    <p class="lede">截屏、标注、写一句，提交就这几步；项目必须选一个——系统层面的问题可以直接选「macOS」。</p>
+  </div>
+
+  <div class="row reveal">
+    <div class="row-visual">
+      <button class="shot" type="button" data-caption="菜单栏弹窗 · 全部完成时的样子：最近 AI 处理两条、打开管理页、开机自启与退出" aria-label="放大查看 Ke Mark 菜单栏弹窗截图">
+        <img src="assets/km-popover.webp" width="800" height="1035" alt="Ke Mark 菜单栏弹窗：标题 Ke Mark 与「按 ⌥⌘Q 框选界面反馈」，右上角「全部完成」徽标；下方卡片写「没有未完成的反馈」，再往下是最近 AI 处理的两条（#43 ke-browser 已完成、#42 ke-hub 已完成，各带 AI 结论摘要），底部是打开管理页、开机自启开关、退出 Ke Mark 与 ⌥⌘Q 截图提示" loading="lazy" decoding="async">
+      </button>
+    </div>
+    <div class="row-text">
+      <div class="row-kicker">四步搞定</div>
+      <h3>截屏、标注、写一句。</h3>
+      <p class="row-sub">⌥⌘Q 冻结屏幕 → 框选 → 标注 → ⌘↵ 提交。</p>
+      <ul class="checks">
+        <li>全局热键 ⌥⌘Q：随时冻结屏幕，框选要反馈的那块区域。</li>
+        <li>工具栏：矩形 / 箭头 / 文字，按 1 / 2 / 3 切换；说不清的就写在评论框里。</li>
+        <li>项目胶囊必选：ke-hub、ke-browser 等，系统层面的问题选「macOS」。</li>
+        <li>⌘↵ 提交：截图按编号存到 Application Support/KeMark/images/，记录写进 feedback.json，一份 Markdown 直接进剪贴板。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">六种状态</span>
+      <h3>从待处理到已完成，一眼看清。</h3>
+      <p>待处理（琥珀）→ AI 处理中（蓝）→ 待打包（青）→ 需你处理（紫）→ 已完成（绿）/ 已忽略（灰）。菜单栏图标上挂着待办角标，弹窗里列着最近两条 AI 处理与它们的 AI 结论。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">管理窗口 ⌘O</span>
+      <h3>搜得到、选得多、改得回。</h3>
+      <p>已完成 / 待办 / 已忽略 / 全部四个标签页，搜索框按评论、截图文字、AI 结论或 #id 找；单条可复制、忽略、删除、再试一次、恢复，也能多选；⌘R 刷新，开机自启走 SMAppService。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     02 · 守护与自动处理
+     ============================================================ -->
+<section class="sec" id="auto">
+  <div class="sec-head">
+    <span class="eyebrow">02 · 守护与自动处理</span>
+    <h2>提交完就不用管，<br>AI 自己认领。</h2>
+    <p class="lede">一个 launchd 守护跑 ke_mark_watch.py：发现新反馈就交给豆包 CLI，改完把结论写回卡片；要重新打包的，走 check.sh → build.sh → 重启 → /api/health 验活。</p>
+  </div>
+
+  <div class="row reveal">
+    <div class="row-text">
+      <div class="row-kicker">守护链路</div>
+      <h3>交给守护进程，<br>你只负责说问题。</h3>
+      <p class="row-sub">launchd WatchPaths + 300 秒轮询 · 认领 · 处理 · 写回 · 打包</p>
+      <ul class="checks">
+        <li>ke_mark_watch.py 由 launchd 拉起（WatchPaths + 300 秒轮询），发现新反馈就认领。</li>
+        <li>交给豆包 CLI 处理：改代码、跑检查，回来写回三件事——AI 结论、状态（done / pending / release）、要不要重新打包。</li>
+        <li>要打包的走 package_pending：check.sh 跑测试 → build.sh 重打包并重启 → /api/health 验活 → 标已完成。</li>
+        <li>想手动推一把：ke-mark list 看队列，ke-mark retry 再试一次，ke-mark ignore / restore 改状态，ke-mark --capture 直接开截屏。</li>
+      </ul>
+    </div>
+    <div class="row-visual">
+      <div class="arch reveal" aria-label="Ke Mark 自动处理链路示意">
+        <div class="arch-row">
+          <div class="arch-box">
+            <span class="arch-tag">入口</span>
+            <b>⌥⌘Q 提交</b>
+            <small>框选 + 评论，截图落盘</small>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">→</div>
+          <div class="arch-box">
+            <span class="arch-tag">守护</span>
+            <b>ke_mark_watch.py</b>
+            <small>WatchPaths 即时 + 300 秒轮询</small>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">→</div>
+          <div class="arch-box arch-box-accent">
+            <span class="arch-tag">处理</span>
+            <b>豆包 CLI</b>
+            <small>读反馈、改代码、跑检查</small>
+          </div>
+        </div>
+        <div class="arch-row arch-row-alt">
+          <div class="arch-box">
+            <span class="arch-tag">落盘</span>
+            <b>feedback.json</b>
+            <small>状态、结论、项目、时间</small>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">→</div>
+          <div class="arch-box">
+            <span class="arch-tag">打包</span>
+            <b>package_pending</b>
+            <small>check.sh → build.sh → 重启</small>
+          </div>
+          <div class="arch-arrow" aria-hidden="true">→</div>
+          <div class="arch-box">
+            <span class="arch-tag">验活</span>
+            <b>/api/health</b>
+            <small>服务起来才算完成</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="card reveal">
+      <span class="mini-tag">AI 结论卡</span>
+      <h3>改了什么、根因是什么，都写在卡里。</h3>
+      <p>每条已完成反馈下面是一张绿色结论卡：改了什么、根因、怎么验证，一句话写清；失败或需要你确认的会停在「需你处理」（紫），不会假装完成。</p>
+    </article>
+    <article class="card reveal" data-d="1">
+      <span class="mini-tag">待打包 / 需你处理</span>
+      <h3>两种要你留意的状态。</h3>
+      <p>「待打包」（青）：AI 改完了，等一条命令重新打包并重启。「需你处理」（紫）：AI 判断需要你确认或授权。其余时间它都在自己跑。</p>
+    </article>
+  </div>
+</section>
+<!-- ============================================================
+     03 · 工程实现
+     ============================================================ -->
+<section class="sec sec-alt" id="impl">
+  <div class="sec-head">
+    <span class="eyebrow">03 · 工程实现</span>
+    <h2>住在菜单栏里，<br>干活不含糊。</h2>
+    <p class="lede">Ke Mark 不是「截图工具 + 脚本」：冻结截屏、标注、状态机、管理窗口、守护链路都是自己写的；守护进程与 App 之间靠 feedback.json 与状态文件说话。</p>
+  </div>
+
+  <div class="eng-grid">
+    <article class="eng reveal">
+      <span class="num">01</span>
+      <h3>菜单栏 App，LSUIElement</h3>
+      <p>常驻菜单栏、不进 Dock：标题一行写着「按 ⌥⌘Q 框选界面反馈」，弹窗里看最近 AI 处理、打开管理页、切开机自启、退出；菜单栏图标上挂待办角标。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">02</span>
+      <h3>23 个 Swift 文件，4,379 行</h3>
+      <p>SwiftUI + Swift 6：截屏冻结与框选、标注工具、评论输入、状态机、管理窗口、守护脚本各管一段，界面很薄、逻辑都在状态里。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">03</span>
+      <h3>一条命令管状态</h3>
+      <p>ke-mark list / complete / ignore / restore / retry / --capture：管理窗口里能点的，命令行也能点，脚本和人看到的是同一份 feedback.json。</p>
+    </article>
+    <article class="eng reveal">
+      <span class="num">04</span>
+      <h3>可重建，可重装</h3>
+      <p>check.sh 跑测试、build.sh 重打包并重启，固定证书签名，重装不掉授权；守护走 launchd，开机自启用 SMAppService 注册。</p>
+    </article>
+    <article class="eng reveal" data-d="0">
+      <span class="num">05</span>
+      <h3>截图与记录都落在本机</h3>
+      <p>~/Library/Application Support/KeMark/：images/ 放 PNG 截图，feedback.json 存记录（状态、项目、评论、AI 结论），不经过任何云端。</p>
+    </article>
+    <article class="eng reveal" data-d="1">
+      <span class="num">06</span>
+      <h3>AI 结论是写在卡片上的</h3>
+      <p>AI 改完必须写结论（改了什么、根因、验证），写不出结论的不算完成；「需你处理」会明确标紫，不会悄悄当完成。</p>
+    </article>
+  </div>
+  <p class="eng-foot">23 个 Swift 文件 · 4,379 行 · 6 种状态 · 3 种标注 · launchd WatchPaths + 300 秒 · 固定证书签名 · 菜单栏 LSUIElement</p>
+</section>
+<!-- ============================================================
+     04 · 规格
+     ============================================================ -->
+<section class="sec" id="specs">
+  <div class="sec-head">
+    <span class="eyebrow">04 · 规格</span>
+    <h2>一个热键，一个窗口，<br>一张表看完。</h2>
+    <p class="lede">全局只占一个热键 ⌥⌘Q；管理窗口里的操作都有对应的命令行；⌘R 刷新当前页面。</p>
+  </div>
+
+  <div class="spec-wrap reveal">
+    <table class="spec-table">
+      <thead>
+        <tr><th>入口 / 模块</th><th>快捷键</th><th>它做什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>框选截屏</td><td>⌥⌘Q</td>
+          <td>冻结全屏，框选要反馈的区域</td>
+        </tr>
+        <tr>
+          <td>标注工具</td><td>1 / 2 / 3</td>
+          <td>矩形 / 箭头 / 文字</td>
+        </tr>
+        <tr>
+          <td>提交反馈</td><td>⌘↵</td>
+          <td>截图存 PNG + 写 feedback.json + Markdown 进剪贴板</td>
+        </tr>
+        <tr>
+          <td>管理窗口</td><td>⌘O</td>
+          <td>已完成 / 待办 / 已忽略 / 全部 + 搜索 + 多选 + 复制 / 忽略 / 删除 / 再试一次 / 恢复</td>
+        </tr>
+        <tr>
+          <td>刷新</td><td>⌘R</td>
+          <td>重读反馈列表（管理窗口打开时）</td>
+        </tr>
+        <tr>
+          <td>命令行</td><td>—</td>
+          <td>ke-mark list / complete / ignore / restore / retry / --capture</td>
+        </tr>
+        <tr>
+          <td>开机自启</td><td>—</td>
+          <td>菜单栏弹窗里的开关，走 SMAppService</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="spec-chips">
+    <div class="spec-chip reveal"><b>23 个</b><span>源文件、4,379 行 Swift</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>6 种</b><span>反馈状态：待处理到已完成</span></div>
+    <div class="spec-chip reveal" data-d="2"><b>3 种</b><span>标注：矩形 / 箭头 / 文字</span></div>
+    <div class="spec-chip reveal" data-d="3"><b>42 条</b><span>已完成反馈（截至 2027-01）</span></div>
+    <div class="spec-chip reveal"><b>300 秒</b><span>守护轮询间隔，另有 WatchPaths 即时触发</span></div>
+    <div class="spec-chip reveal" data-d="1"><b>1 个</b><span>全局热键：⌥⌘Q</span></div>
+  </div>
+  <p class="spec-note">本页界面截图来自本机运行的 Ke Mark，未做视觉合成或重绘。<br>界面里的数字是截图当时的真实状态。</p>
+</section>
+
+</main>
+
+<!-- ============================================================
+     页脚
+     ============================================================ -->
+<footer class="footer">
+  <img src="assets/km-icon.webp" width="74" height="74" alt="Ke Mark 图标" loading="lazy">
+  <h2>Ke Mark</h2>
+  <p class="foot-tag">截屏、圈一下、说一句，剩下的交给 AI。<br>由柯联威提出需求、判断结果并指引迭代；代码与技术文档由 AI 生成。</p>
+  <div class="foot-links">
+    <a href="#top">回到顶部 ↑</a>
+    <a href="#flow">从截屏到提交</a>
+    <a href="#auto">守护与自动处理</a>
+    <a href="#impl">工程实现</a>
+    <a href="#specs">规格</a>
+    <a href="index.html">Ke Hub</a>
+    <a href="https://github.com/kelianwei" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+  <div class="foot-rule"></div>
+  <p class="foot-fine">SwiftUI · Swift 6 · macOS · launchd · LSUIElement · 菜单栏 App<br>© 2026 柯联威 · 页面截图来自本机真实运行的 Ke Mark</p>
+</footer>
+
+<!-- ============================================================
+     Lightbox
+     ============================================================ -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="查看大图">
+  <button class="lb-close" id="lbClose" type="button" aria-label="关闭大图">×</button>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(function () {
+  var doc = document.documentElement;
+  doc.classList.add('js');
+
+  /* ---------- 滚动揭示 ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  var counters = document.querySelectorAll('[data-count]');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target) || target === 0 || reduceMotion) return;
+    var start = null, dur = 1300;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(target * eased);
+      el.textContent = val.toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString('en-US');
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          animateCount(e.target);
+          cio.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* ---------- 导航：高亮当前区块 / 移动端展开 ---------- */
+  var nav = document.getElementById('nav');
+  var navToggle = document.getElementById('navToggle');
+  var navMenu = document.getElementById('navMenu');
+  var navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  navMenu.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') {
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  var pageLinks = Array.prototype.slice.call(navLinks.querySelectorAll('a[href^="#"]'));
+  var sections = pageLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function updateActive() {
+    var y = window.scrollY + 120, cur = null;
+    sections.forEach(function (s) { if (s.offsetTop <= y) cur = s; });
+    pageLinks.forEach(function (a) {
+      a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur.id);
+    });
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(function () { updateActive(); ticking = false; });
+    }
+  }, { passive: true });
+  updateActive();
+
+  /* ---------- Lightbox ---------- */
+  var lb = document.getElementById('lb');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lbClose = document.getElementById('lbClose');
+  var lastFocus = null;
+  function openLb(btn) {
+    var img = btn.querySelector('img');
+    if (!img) return;
+    lastFocus = btn;
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = btn.getAttribute('data-caption') || img.alt || '';
+    lb.classList.add('open');
+    document.body.classList.add('lb-open');
+    lbClose.focus();
+  }
+  function closeLb() {
+    lb.classList.remove('open');
+    document.body.classList.remove('lb-open');
+    lbImg.removeAttribute('src');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button.shot') : null;
+    if (btn) { openLb(btn); return; }
+    if (e.target === lb || e.target.closest('#lbClose')) closeLb();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeLb();
+  });
+})();
+</script>
+<script id="ke-crumbs-js">
+(function () {
+  function closeAll(except) {
+    var open = document.querySelectorAll('.crumb.is-open');
+    for (var i = 0; i < open.length; i++) {
+      if (open[i] === except) continue;
+      open[i].classList.remove('is-open');
+      var b = open[i].querySelector('.crumb-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var btn = t.closest ? t.closest('.crumb-btn') : null;
+    if (btn) {
+      var c = btn.closest('.crumb');
+      var willOpen = !c.classList.contains('is-open');
+      closeAll(c);
+      c.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      return;
+    }
+    var opt = t.closest ? t.closest('[data-work-opt]') : null;
+    if (opt) {
+      e.preventDefault();
+      var panel = opt.closest('.work-panel');
+      if (panel) {
+        var key = opt.getAttribute('data-work-opt');
+        var panes = panel.querySelectorAll('.work-pane');
+        for (var i = 0; i < panes.length; i++) panes[i].classList.toggle('is-on', panes[i].getAttribute('data-work-pane') === key);
+        var items = panel.querySelectorAll('[data-work-opt]');
+        for (var j = 0; j < items.length; j++) items[j].classList.toggle('is-cur', items[j] === opt);
+      }
+      closeAll(null);
+      return;
+    }
+    if (t.closest && t.closest('.crumb-item')) { closeAll(null); return; }
+    if (!(t.closest && t.closest('.crumb'))) closeAll(null);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+})();
+</script>
+<script id="ke-doubao-page-links">
+(function(){
+  var h = location.hostname;
+  if (!/(\.doubao\.link|\.feishu\.link)$/.test(h)) return;
+  var map = {
+    'index.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mm952kne2',
+    'skills.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mngqksgrc',
+    'local-chat.html': 'https://4mscfme74r7ez.doubao.link/app/app_17mn5ahr9pg',
+    'ke-browser.html': 'https://kelianwei.github.io/ke-browser.html',
+    'ke-mark.html': 'https://kelianwei.github.io/ke-mark.html',
+    'ke-rec.html': 'https://kelianwei.github.io/ke-rec.html',
+    'ke-vault.html': 'https://kelianwei.github.io/ke-vault.html'
+  };
+  var links = document.querySelectorAll('a[href]');
+  for (var i = 0; i < links.length; i++) {
+    var a = links[i], href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || href.indexOf('//') === 0 || /^[a-zA-Z][\w+.-]*:/.test(href)) continue;
+    var m = href.match(/^(?:\.\.?\/)*([^?#]+)([?#].*)?$/);
+    if (!m) continue;
+    var path = m[1], tail = m[2] || '';
+    if (path.indexOf('resume/') === 0) {
+      a.setAttribute('href', 'https://4mscfme74r7ez.doubao.link/app/app_17mma9jx1u8' + tail);
+    } else if (map[path]) {
+      a.setAttribute('href', map[path] + tail);
+    }
+  }
+})();
+</script>
+</body>
+</html>
